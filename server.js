@@ -14,17 +14,14 @@ const path        = require('path');
 const http        = require('http');
 const express     = require('express');
 const compression = require('compression');
-
-const database = require('./db/database');
-const { securityHeaders } = require('./lib/security-headers');
-const { ASSET_VERSION, COMMIT, createRenderer } = require('./lib/assets');
+const session     = require('express-session');
+const SqliteStore = require('better-sqlite3-session-store')(session);
 
 const PROD     = process.env.NODE_ENV === 'production';
 const PORT     = parseInt(process.env.PORT || '7800', 10);
 // En production, l'app n'écoute que derrière le reverse proxy : exposée directement,
 // n'importe qui pourrait forger X-Forwarded-For (trust proxy) et contourner les limiteurs.
 const HOST     = process.env.HOST || (PROD ? '127.0.0.1' : '0.0.0.0');
-const BASE_URL = (process.env.BASE_URL || 'http://localhost:' + PORT).replace(/\/+$/, '');
 const PUBLIC   = path.join(__dirname, 'public');
 
 // ── Garde-fous de démarrage ──────────────────────────────────────
@@ -32,27 +29,37 @@ function refuse(message) {
   console.error('\n  ❌ ' + message + ' — refus de démarrer en production.\n');
   process.exit(1);
 }
-if (PROD && !/^https:\/\//.test(BASE_URL)) refuse('BASE_URL manquant ou pas en https:// dans .env');
+if (PROD && !/^https:\/\//.test(process.env.BASE_URL || '')) refuse('BASE_URL manquant ou pas en https:// dans .env');
 if (PROD && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32
   || process.env.SESSION_SECRET.includes('change-moi'))) {
   refuse('SESSION_SECRET manquant, trop court ou laissé par défaut dans .env');
 }
+if (PROD && Buffer.from(process.env.TOTP_ENC_KEY || '', 'base64').length !== 32) {
+  refuse('TOTP_ENC_KEY manquante ou invalide dans .env (32 octets en base64 ; la 2FA des admins en dépend)');
+}
 
 // ── Base de données ──────────────────────────────────────────────
-const { db, applied } = database.open();
+const { db, applied } = require('./db/connection');
 if (applied.length) console.log('  🗄️   Migrations appliquées : ' + applied.join(', '));
+
+const { BASE_URL } = require('./lib/url');
+const { securityHeaders } = require('./lib/security-headers');
+const { ASSET_VERSION, COMMIT, createRenderer } = require('./lib/assets');
+const { TURNSTILE_ENABLED } = require('./lib/turnstile');
+const { rateLimit } = require('./lib/rate-limit');
+const { loadUser, requireLogin, sameOrigin } = require('./middleware/auth');
+const users = require('./db/users');
+const authRouter = require('./routes/auth');
 
 // ── Application ──────────────────────────────────────────────────
 const app = express();
 app.set('trust proxy', 1);           // derrière le reverse proxy Apache du VPS
 app.disable('x-powered-by');
 
-app.use(securityHeaders({ prod: PROD }));
+app.use(securityHeaders({ prod: PROD, extraScriptSrc: TURNSTILE_ENABLED ? 'https://challenges.cloudflare.com' : '' }));
 
 // Compression des réponses texte. COMPRESSION=false si Apache compresse déjà (mod_deflate).
 if (process.env.COMPRESSION !== 'false') app.use(compression());
-
-app.use(express.json({ limit: '100kb' }));
 
 const renderPage = createRenderer({ publicDir: PUBLIC, baseUrl: BASE_URL, prod: PROD });
 const page = file => (req, res) => {
@@ -73,10 +80,7 @@ app.get(['/health', '/api/health'], (req, res) => {
   res.json({ ok: true, uptime: Math.round(process.uptime()), commit: COMMIT, activeSessions: 0 });
 });
 
-// ── Pages ────────────────────────────────────────────────────────
-app.get('/', page('index.html'));
-
-// ── Fichiers statiques ───────────────────────────────────────────
+// ── Fichiers statiques (avant les sessions : un fichier n'a pas besoin de session) ──
 // JS/CSS appelés avec ?v=<version> → immuables un an ; le reste → une heure + ETag ; HTML → no-cache.
 app.use(express.static(PUBLIC, {
   index: false,
@@ -88,6 +92,60 @@ app.use(express.static(PUBLIC, {
     } else res.setHeader('Cache-Control', PROD ? 'public, max-age=3600' : 'no-cache');
   },
 }));
+
+// ── Sessions ─────────────────────────────────────────────────────
+const sessionMiddleware = session({
+  name: 'spyered.sid',
+  secret: process.env.SESSION_SECRET || 'dev-secret-non-securise',
+  resave: false,
+  saveUninitialized: false,
+  rolling: true,                     // 30 jours d'inactivité ; 90 jours au plus (middleware/auth.js)
+  store: new SqliteStore({ client: db, expired: { clear: true, intervalMs: 15 * 60_000 } }),
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: PROD,                    // HTTPS obligatoire en production
+    maxAge: 30 * 24 * 60 * 60_000,
+  },
+});
+app.use(sessionMiddleware);
+app.use(loadUser);                   // session validée (session_version, compte suspendu, 90 jours)
+
+/**
+ * Garde-fou : derrière un reverse proxy qui ne transmet pas X-Forwarded-Proto, Express croit
+ * la requête en clair et refuse de poser le cookie `secure` : toute connexion échoue en boucle,
+ * sans message. On nomme le problème une fois dans les journaux.
+ */
+let proxyWarned = false;
+app.use((req, res, next) => {
+  if (PROD && !proxyWarned && !req.secure) {
+    proxyWarned = true;
+    console.error('\n  ⚠️  Le proxy ne transmet pas X-Forwarded-Proto : les connexions échoueront en boucle.');
+    console.error('      Apache : RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}\n');
+  }
+  next();
+});
+
+app.use(express.json({ limit: '100kb' }));
+app.use(sameOrigin([new URL(BASE_URL).origin], { prod: PROD }));   // CSRF : Origin/Referer sur tout POST/PUT/PATCH/DELETE
+
+// Limiteur global : 40 téléphones d'une même soirée partagent souvent une seule IP (box, 4G).
+app.use(rateLimit({ windowMs: 60_000, max: 600 }));
+
+// ── API ──────────────────────────────────────────────────────────
+app.use('/api/auth', authRouter);
+app.use('/api/account', require('./routes/account'));
+
+// ── Liens reçus par e-mail ───────────────────────────────────────
+// Le GET n'affiche qu'une page (bouton « Continuer » ou nouveau mot de passe) ; seul le POST consomme.
+const linkLimiter = rateLimit({ windowMs: 10 * 60_000, max: 30 });
+app.get('/lien/:token', linkLimiter, authRouter.showLink(renderPage));
+app.post('/lien/:token', linkLimiter, authRouter.consumeLink);
+
+// ── Pages ────────────────────────────────────────────────────────
+app.get('/', page('index.html'));
+app.get('/connexion', page('connexion.html'));
+app.get('/compte', requireLogin, page('compte.html'));
 
 // ── 404 / erreurs ────────────────────────────────────────────────
 app.use((req, res) => {
@@ -101,6 +159,14 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   console.error(err);
   res.status(500).json({ error: 'Erreur interne.' });
 });
+
+// ── Tâches de fond ───────────────────────────────────────────────
+function purge() {
+  const n = users.purge();
+  if (n) console.log('  🧹  ' + n + ' compte(s) jamais confirmé(s) supprimé(s) après 7 jours.');
+}
+purge();
+setInterval(purge, 60 * 60_000).unref();
 
 // ── Démarrage ────────────────────────────────────────────────────
 const server = http.createServer(app);

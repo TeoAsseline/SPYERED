@@ -9,8 +9,8 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 0 (socle)**. Le serveur, la base de données, l'identité visuelle et les tests sont en place.
-> Les comptes, l'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
+> État : **étape 1 (comptes)**. Socle, identité visuelle et authentification complète sont en place.
+> L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack
 
@@ -36,6 +36,13 @@ npm run dev               # http://localhost:7800, rechargement automatique
 | `SESSION_SECRET` | **oui en prod** | Secret de session, 32 caractères au moins | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `DB_PATH` | non | Chemin de la base SQLite | `./data/spyered.db` |
 | `COMPRESSION` | non | `false` si Apache compresse déjà | `true` |
+| `TOTP_ENC_KEY` | **oui en prod** | Chiffre les secrets 2FA (et la clé Gemini) en base ; ne jamais la changer ensuite | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+| `ALLOW_REGISTRATION` | non | `false` ferme les inscriptions | `true` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | oui en prod | Envoi des e-mails (confirmation, connexion, mot de passe oublié). Sans eux, en développement, les liens s'affichent dans la console | `smtp-relay.brevo.com`, `587` |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | non | Cloudflare Turnstile à l'inscription, actif si les deux sont présents | — |
+| `AUTH_LIMIT_PER_10MIN` | non | Inscriptions et envois de liens par IP toutes les 10 minutes | `20` |
+| `PWNED_CHECK` | non | `false` coupe la vérification des mots de passe ayant fuité (tests hors ligne) | `true` |
+| `EMAIL_DNS_CHECK` | non | `false` coupe la vérification MX des adresses (tests hors ligne) | `true` |
 
 ## Scripts npm
 
@@ -46,6 +53,7 @@ npm run dev               # http://localhost:7800, rechargement automatique
 | `npm test` | Tests (`node:test`, base temporaire) |
 | `npm run check` | Vérifie la syntaxe de tous les fichiers JS |
 | `npm run icons` | Régénère le logo SVG et les icônes PNG depuis `scripts/logo.js` |
+| `npm run admin:promote -- <email>` | Donne les droits d'administrateur à un compte confirmé (`--retirer` pour les retirer) |
 
 ## Déploiement et sauvegardes
 
@@ -55,4 +63,5 @@ La base de production (`data/`) n'est jamais versionnée ; elle sera sauvegardé
 ## Documentation
 
 - `docs/ARCHITECTURE.md` : dossiers, modèle de données, plan d'implémentation.
+- `docs/SECURITE.md` : modèle de menace, authentification, sessions, ce qui est accepté.
 - `CLAUDE.md` : ce qu'un agent doit savoir avant de toucher au code.

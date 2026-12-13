@@ -1,0 +1,90 @@
+/**
+ * public/js/common.js — utilitaires partagés par toutes les pages.
+ * Chargé avant le script de chaque page ; expose window.Spy.
+ */
+'use strict';
+
+(function () {
+  /** Échappe un texte avant de l'injecter dans du HTML. À utiliser pour TOUTE donnée. */
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  /**
+   * Appel JSON à l'API. Renvoie { ok, status, data } sans jamais lever pour une erreur HTTP.
+   * Les cookies de session partent automatiquement (même origine).
+   */
+  async function api(method, url, body) {
+    const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
+    if (body !== undefined) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    try {
+      const res = await fetch(url, opts);
+      let data = {};
+      try { data = await res.json(); } catch (_) { data = {}; }
+      return { ok: res.ok, status: res.status, data };
+    } catch (_) {
+      return { ok: false, status: 0, data: { error: 'Connexion au serveur impossible. Vérifie ton réseau.' } };
+    }
+  }
+
+  /** Message dans une zone .alert (texte uniquement ; un lien de développement est ajouté proprement). */
+  function showAlert(el, message, kind = 'error', devLink = '') {
+    if (!el) return;
+    el.className = 'alert alert--' + kind;
+    el.textContent = message;
+    if (devLink) {
+      el.append(document.createElement('br'), 'Mode développement, lien : ');
+      const a = document.createElement('a');
+      a.href = devLink;
+      a.textContent = devLink;
+      el.append(a);
+    }
+    el.hidden = false;
+  }
+
+  function hideAlert(el) { if (el) el.hidden = true; }
+
+  /** Petite notification éphémère en bas d'écran. */
+  function toast(message, kind = '') {
+    let zone = $('.toast-zone');
+    if (!zone) {
+      zone = document.createElement('div');
+      zone.className = 'toast-zone';
+      zone.setAttribute('role', 'status');
+      document.body.append(zone);
+    }
+    const t = document.createElement('div');
+    t.className = 'toast' + (kind ? ' toast--' + kind : '');
+    t.textContent = message;
+    zone.append(t);
+    setTimeout(() => t.remove(), 4200);
+  }
+
+  /** Désactive un bouton pendant une action asynchrone. */
+  async function busy(button, fn) {
+    if (button) button.disabled = true;
+    try { return await fn(); } finally { if (button) button.disabled = false; }
+  }
+
+  /** Valeurs d'un formulaire sous forme d'objet (champs nommés). */
+  function formData(form) {
+    return Object.fromEntries(new FormData(form).entries());
+  }
+
+  const params = new URLSearchParams(location.search);
+
+  function formatDate(ms) {
+    if (!ms) return '';
+    return new Date(ms).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  window.Spy = { esc, $, $$, api, showAlert, hideAlert, toast, busy, formData, params, formatDate };
+})();

@@ -4,8 +4,11 @@
 
 ```
 server.js              point d'entrée : Express, en-têtes, pages, santé, arrêt propre
-lib/                   modules serveur transverses (sécurité, assets…)
+lib/                   modules serveur transverses (sécurité, assets, mots de passe, TOTP, freins, mails…)
+middleware/            sessions, contrôle d'accès, CSRF
+routes/                routeurs Express de l'API (auth, account…)
 db/database.js         ouverture SQLite, migrations, données de départ
+db/connection.js       connexion partagée ; db/users.js : requêtes des comptes
 db/migrations/         fichiers SQL numérotés, appliqués une fois chacun (table schema_migrations)
 public/                front servi tel quel (HTML, CSS, JS vanilla, icônes)
 scripts/               outils (icônes, contrôle de syntaxe)
@@ -23,6 +26,18 @@ docs/                  documentation
   forcée, contre-espionnage…). L'admin crée des pouvoirs en assemblant une brique et des paramètres ;
   seul un effet entièrement nouveau demande du code.
 - **Rien de secret côté client** : le serveur filtre ce que chaque joueur reçoit.
+
+## Authentification (étape 1)
+
+- Inscription : pseudo (unique, public), prénom affiché en jeu, e-mail, mot de passe. La réponse est
+  toujours « vérifie tes mails », que l'adresse soit libre ou non (sinon un mail « tu as déjà un compte » part).
+- Les liens e-mail (`/lien/:token`) : un GET n'affiche qu'une page, seul le POST consomme le jeton
+  (les antivirus de messagerie visitent les liens). Confirmation 24 h, connexion 15 min, nouvelle adresse
+  et mot de passe oublié 30 min, usage unique, stockés en SHA-256.
+- Une adresse non confirmée peut se connecter et rejoindre une partie ; créer une partie exigera
+  `requireVerified`. Les comptes jamais confirmés sont supprimés après 7 jours.
+- Après connexion, l'utilisateur arrive sur `/compte` (l'accueil de l'app viendra à l'étape 2).
+- Détails de sécurité : `docs/SECURITE.md`.
 
 ## Modèle de données
 
@@ -52,7 +67,7 @@ Relations principales :
 | Étape | Contenu | État |
 |---|---|---|
 | 0 | Socle : serveur, sécurité, base et schéma, logo et charte, tests, docs | ✅ |
-| 1 | Authentification (argon2id, vérification d'email, magic link, 2FA, limites) | à faire |
+| 1 | Authentification (argon2id, vérification d'email, magic link, 2FA, limites) | ✅ |
 | 2 | Site vitrine, coquille de l'app, sons, PWA | à faire |
 | 3 | Admin « Directeur de l'Agence » : comptes, stats, sécurité, Gemini, configuration des jeux | à faire |
 | 4 | Moteur de sessions commun : salons, socket.io, reprise, notifications et Web Push | à faire |

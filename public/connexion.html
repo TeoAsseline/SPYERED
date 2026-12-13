@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Connexion — SPYERED</title>
+  <meta name="description" content="Connecte-toi à SPYERED ou crée ton compte d'agent.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#09090B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/spyered.css">
+</head>
+<body>
+  <main class="page page--center">
+    <div class="narrow">
+      <a class="brand brand--center" href="/"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+
+      <section class="dossier">
+        <div class="dossier__head">
+          <span class="classified classified--red" id="view-label">Accès agent</span>
+          <span class="dossier__ref">Réf. AUTH-01</span>
+        </div>
+
+        <div class="alert" id="msg" hidden role="alert"></div>
+
+        <div class="tabs" role="tablist" id="tabs">
+          <button class="tab" type="button" role="tab" data-view="login" aria-selected="true">Connexion</button>
+          <button class="tab" type="button" role="tab" data-view="register" aria-selected="false">Inscription</button>
+        </div>
+
+        <!-- Connexion -->
+        <form class="form" id="view-login" data-view="login" novalidate>
+          <div class="field">
+            <label for="login-id">E-mail ou pseudo</label>
+            <input class="input" id="login-id" name="identifier" autocomplete="username" required maxlength="254">
+          </div>
+          <div class="field">
+            <label for="login-pw">Mot de passe</label>
+            <input class="input" id="login-pw" name="password" type="password" autocomplete="current-password" required maxlength="128">
+          </div>
+          <button class="btn btn--primary" type="submit">Entrer dans l'agence</button>
+          <div class="form__links">
+            <button class="linkbtn" type="button" data-goto="magic">Recevoir un lien de connexion</button>
+            <button class="linkbtn" type="button" data-goto="forgot">Mot de passe oublié</button>
+          </div>
+        </form>
+
+        <!-- Inscription -->
+        <form class="form" id="view-register" data-view="register" novalidate hidden>
+          <div class="field">
+            <label for="reg-name">Prénom affiché en jeu</label>
+            <input class="input" id="reg-name" name="displayName" autocomplete="given-name" required minlength="2" maxlength="24">
+          </div>
+          <p class="form__hint">C'est ce nom que les autres joueurs verront pendant les parties.</p>
+          <div class="field">
+            <label for="reg-user">Pseudo</label>
+            <input class="input" id="reg-user" name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_.\-]{3,20}">
+          </div>
+          <p class="form__hint">3 à 20 caractères : lettres, chiffres, point, tiret, tiret bas.</p>
+          <div class="field">
+            <label for="reg-email">E-mail</label>
+            <input class="input" id="reg-email" name="email" type="email" autocomplete="email" required maxlength="254">
+          </div>
+          <div class="field">
+            <label for="reg-pw">Mot de passe</label>
+            <input class="input" id="reg-pw" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+          </div>
+          <p class="form__hint">12 caractères minimum. Une phrase fait très bien l'affaire, espaces compris.</p>
+          <div id="turnstile" class="cf-turnstile" hidden></div>
+          <button class="btn btn--primary" type="submit">Créer mon compte d'agent</button>
+        </form>
+
+        <!-- Lien de connexion -->
+        <form class="form" id="view-magic" data-view="magic" novalidate hidden>
+          <p class="muted">Reçois par e-mail un lien qui te connecte sans mot de passe.</p>
+          <div class="field">
+            <label for="magic-email">E-mail</label>
+            <input class="input" id="magic-email" name="email" type="email" autocomplete="email" required maxlength="254">
+          </div>
+          <button class="btn btn--primary" type="submit">Envoyer le lien</button>
+          <div class="form__links"><button class="linkbtn" type="button" data-goto="login">Retour à la connexion</button></div>
+        </form>
+
+        <!-- Mot de passe oublié -->
+        <form class="form" id="view-forgot" data-view="forgot" novalidate hidden>
+          <p class="muted">Reçois par e-mail un lien pour choisir un nouveau mot de passe.</p>
+          <div class="field">
+            <label for="forgot-email">E-mail</label>
+            <input class="input" id="forgot-email" name="email" type="email" autocomplete="email" required maxlength="254">
+          </div>
+          <button class="btn btn--primary" type="submit">Envoyer le lien</button>
+          <div class="form__links"><button class="linkbtn" type="button" data-goto="login">Retour à la connexion</button></div>
+        </form>
+
+        <!-- Deuxième étape : code 2FA -->
+        <form class="form" id="view-2fa" data-view="2fa" novalidate hidden>
+          <p class="muted">Saisis le code à 6 chiffres de ton application d'authentification, ou un code de secours.</p>
+          <div class="field">
+            <label for="code-2fa">Code</label>
+            <input class="input mono" id="code-2fa" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="11">
+          </div>
+          <button class="btn btn--primary" type="submit">Valider</button>
+          <div class="form__links"><button class="linkbtn" type="button" data-goto="login">Recommencer</button></div>
+        </form>
+
+        <!-- Après l'inscription -->
+        <div class="form" id="view-sent" data-view="sent" hidden>
+          <div class="stamp stamp--slam">Confidentiel</div>
+          <h2>Vérifie tes e-mails</h2>
+          <p class="muted" id="sent-text">Un lien de confirmation vient de partir. Ouvre-le pour activer ton compte.</p>
+          <p class="muted">Tu peux déjà te connecter avec ton mot de passe ; certaines actions attendront la confirmation.</p>
+          <div class="row">
+            <button class="btn" type="button" id="resend">Renvoyer le lien</button>
+            <button class="btn btn--primary" type="button" data-goto="login">Se connecter</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/connexion.js"></script>
+</body>
+</html>

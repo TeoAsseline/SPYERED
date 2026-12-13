@@ -21,9 +21,10 @@ npm run dev      # http://localhost:7800
 npm test         # node:test, base temporaire
 npm run check    # node --check sur tous les .js
 npm run icons    # régénère logo et icônes depuis scripts/logo.js
+npm run admin:promote -- <email>   # droits admin (2FA obligatoire ensuite)
 ```
 
-Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node 20) et, à l'étape 1,
+Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node 20) et
 `argon2` en 0.44.x (la 0.45 plante sous Windows).
 
 ## Conventions
@@ -31,7 +32,9 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 - Express + JS vanilla, **aucun framework front, aucun bundler, aucun CDN**.
 - **CSP stricte sans `unsafe-inline`** : pas d'attribut `style="…"` ni `onclick="…"` dans le HTML.
   Styles par classes CSS, événements par `addEventListener`. Un test le vérifie sur les pages.
-- Échapper tout texte injecté dans du HTML (`esc()` côté client, à venir).
+- Échapper tout texte injecté dans du HTML : `Spy.esc()` côté client, ou `textContent`.
+- Une adresse non confirmée peut se connecter et rejoindre une partie ; créer une partie ou utiliser
+  l'IA exige `requireVerified` (décision de Téo).
 - Dates en millisecondes (`Date.now()`), JSON stocké en `TEXT`.
 - Charte : variables CSS dans `public/css/spyered.css` (`--noir`, `--anthracite`, `--acier`, `--blanc`,
   `--argent`, `--rouge`, `--sang`, `--radar`). Le logo a une source unique : `scripts/logo.js`.
@@ -45,6 +48,12 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 | Point d'entrée, garde-fous de démarrage, arrêt propre | `server.js` |
 | En-têtes de sécurité (CSP) | `lib/security-headers.js` |
 | Version des assets, rendu des pages (`{{BASE_URL}}`, `?v=`) | `lib/assets.js` |
-| Base, migrations, catalogue des jeux | `db/database.js`, `db/migrations/` |
+| Base, migrations, catalogue des jeux | `db/database.js`, `db/migrations/`, connexion partagée `db/connection.js` |
+| Comptes, jetons, codes de secours (requêtes) | `db/users.js` |
+| Sessions, `requireLogin`, `requireVerified`, CSRF (`sameOrigin`) | `middleware/auth.js` |
+| Inscription, connexion, 2FA, liens e-mail, mot de passe | `routes/auth.js` (`/api/auth`, `/lien/:token`) |
+| Profil, historique, suppression du compte | `routes/account.js` (`/api/account`) |
+| argon2id et politique, TOTP et chiffrement, freins persistés, limiteur, mails | `lib/password.js`, `lib/totp.js`, `lib/throttle.js`, `lib/rate-limit.js`, `lib/mailer.js` |
+| Pages front | `public/*.html` + `public/js/<page>.js`, utilitaires `public/js/common.js` (`Spy.esc`, `Spy.api`…) |
 | Front (pages, CSS, icônes) | `public/` |
 | Tests | `tests/` |

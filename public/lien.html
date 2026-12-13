@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lien de l'agence — SPYERED</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#09090B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/spyered.css">
+</head>
+<body data-mode="{{MODE}}">
+  <main class="page page--center">
+    <div class="narrow">
+      <a class="brand brand--center" href="/"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+      <section class="dossier">
+        <div class="dossier__head">
+          <span class="classified classified--red">Transmission sécurisée</span>
+          <span class="dossier__ref">Réf. LIEN-01</span>
+        </div>
+
+        <!-- Confirmation d'adresse, connexion sans mot de passe, nouvelle adresse -->
+        <form class="form mode-continue" method="post" action="/lien/{{TOKEN}}">
+          <h1>Presque fini</h1>
+          <p class="muted">Clique sur « Continuer » pour valider ce lien et entrer dans l'agence.</p>
+          <button class="btn btn--primary" type="submit">Continuer</button>
+        </form>
+
+        <!-- Réinitialisation du mot de passe -->
+        <form class="form mode-reset" id="reset" data-token="{{TOKEN}}" novalidate>
+          <h1>Nouveau mot de passe</h1>
+          <div class="alert" id="msg" hidden role="alert"></div>
+          <div class="field">
+            <label for="pw">Mot de passe</label>
+            <input class="input" id="pw" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+          </div>
+          <p class="form__hint">12 caractères minimum. Une phrase fait très bien l'affaire.</p>
+          <button class="btn btn--primary" type="submit">Enregistrer</button>
+        </form>
+
+        <!-- Lien invalide -->
+        <div class="form mode-invalid">
+          <span class="stamp">Expiré</span>
+          <h1>Lien invalide</h1>
+          <p class="muted">Ce lien est invalide, expiré ou déjà utilisé. Demande-en un nouveau depuis la page de connexion.</p>
+          <a class="btn btn--primary" href="/connexion">Page de connexion</a>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/lien.js"></script>
+</body>
+</html>

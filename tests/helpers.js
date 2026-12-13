@@ -36,6 +36,12 @@ async function startServer(extraEnv = {}, dir = null) {
     BASE_URL: 'http://127.0.0.1:' + port,
     SESSION_SECRET: 'test-secret-'.padEnd(64, 'x'),
     DB_PATH: path.join(dir, 'test.db'),
+    TOTP_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
+    SMTP_HOST: '',
+    PWNED_CHECK: 'false',
+    EMAIL_DNS_CHECK: 'false',
+    TURNSTILE_SITE_KEY: '',
+    AUTH_LIMIT_PER_10MIN: '1000',
     ...extraEnv,
   };
   const child = spawn(process.execPath, ['server.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -78,4 +84,56 @@ function runUntilExit(extraEnv = {}, timeoutMs = 10_000) {
   });
 }
 
-module.exports = { startServer, runUntilExit, tempDir, ROOT };
+/** Petit client HTTP qui garde son cookie de session (comme un navigateur). */
+function client(base) {
+  let cookie = '';
+  async function req(method, url, body, headers = {}) {
+    const opts = { method, headers: { ...headers }, redirect: 'manual' };
+    if (cookie) opts.headers.cookie = cookie;
+    if (body !== undefined) {
+      opts.headers['content-type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    // Les requêtes qui modifient quelque chose viennent du site lui-même (contrôle d'origine).
+    if (method !== 'GET' && !('origin' in opts.headers)) opts.headers.origin = base;
+    const res = await fetch(base + url, opts);
+    for (const c of res.headers.getSetCookie()) {
+      const pair = c.split(';')[0];
+      const name = pair.split('=')[0];
+      const rest = cookie.split('; ').filter(x => x && !x.startsWith(name + '='));
+      cookie = [...rest, pair].join('; ');
+    }
+    const type = res.headers.get('content-type') || '';
+    const data = type.includes('json') ? await res.json() : await res.text();
+    return { status: res.status, data, headers: res.headers };
+  }
+  return {
+    get: (u, h) => req('GET', u, undefined, h),
+    post: (u, b, h) => req('POST', u, b === undefined ? {} : b, h),
+    patch: (u, b) => req('PATCH', u, b),
+    get cookie() { return cookie; },
+  };
+}
+
+const PASSWORD = 'une phrase de passe solide 42';
+
+/** Jeton d'un lien renvoyé en devLink (hors production, sans SMTP). */
+const tokenOf = devLink => String(devLink || '').split('/lien/')[1];
+
+/** Inscription + confirmation par le lien (même navigateur) : renvoie un client connecté. */
+async function registerAndLogin(base, username, password = PASSWORD) {
+  const c = client(base);
+  const email = username.toLowerCase() + '@example.org';
+  const reg = await c.post('/api/auth/register', { username, displayName: 'Agent ' + username, email, password });
+  if (reg.status !== 201 || !reg.data.devLink) throw new Error('Inscription : ' + JSON.stringify(reg.data));
+  const token = tokenOf(reg.data.devLink);
+  const page = await c.get('/lien/' + token);
+  if (!/data-mode="continue"/.test(page.data)) throw new Error('La page du lien devrait proposer « Continuer »');
+  const confirm = await c.post('/lien/' + token);
+  if (confirm.status !== 303) throw new Error('Confirmation : ' + confirm.status);
+  const me = await c.get('/api/auth/me');
+  if (!me.data.user) throw new Error('Pas connecté après confirmation');
+  return { c, email, password, user: me.data.user };
+}
+
+module.exports = { startServer, runUntilExit, tempDir, client, registerAndLogin, tokenOf, PASSWORD, ROOT };

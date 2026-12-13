@@ -52,14 +52,15 @@ CREATE TABLE IF NOT EXISTS totp_backup_codes (
 );
 CREATE INDEX IF NOT EXISTS idx_backup_codes_user ON totp_backup_codes(user_id);
 
--- Limites anti-brute-force persistées (survivent aux redémarrages).
--- key = 'login:ip:<ip ou /64>', 'login:acct:<id>', etc.
+-- Freins anti-brute-force persistés (survivent aux redémarrages), délai progressif.
+-- key = '<portée>:ip:<IPv4 ou /64>', '<portée>:acct:<id>|ip:<…>', '<portée>:acct:<id>'.
 CREATE TABLE IF NOT EXISTS rate_limits (
-  key           TEXT    PRIMARY KEY,
-  hits          INTEGER NOT NULL DEFAULT 0,
-  window_start  INTEGER NOT NULL,
-  delay_until   INTEGER
+  key            TEXT    PRIMARY KEY,
+  failures       INTEGER NOT NULL DEFAULT 0,
+  blocked_until  INTEGER NOT NULL DEFAULT 0,
+  last_at        INTEGER NOT NULL                     -- dernier échec ; oublié après 24 h
 );
+CREATE INDEX IF NOT EXISTS idx_rate_limits_last ON rate_limits(last_at);
 
 CREATE TABLE IF NOT EXISTS push_subscriptions (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,

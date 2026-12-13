@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mon dossier d'agent — SPYERED</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#09090B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/spyered.css">
+</head>
+<body>
+  <main class="page">
+    <div class="wide">
+      <header class="topbar">
+        <a class="brand" href="/"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+        <button class="btn btn--ghost" type="button" id="logout">Déconnexion</button>
+      </header>
+
+      <div class="alert" id="msg" hidden role="alert"></div>
+
+      <!-- Adresse non confirmée -->
+      <div class="alert" id="unverified" hidden>
+        Ton adresse e-mail n'est pas encore confirmée : tu peux rejoindre une partie, mais pas en créer.
+        <button class="linkbtn" type="button" id="resend">Renvoyer le lien</button>
+      </div>
+
+      <!-- Dossier de l'agent -->
+      <section class="dossier">
+        <div class="dossier__head">
+          <span class="classified classified--red">Dossier d'agent</span>
+          <span class="dossier__ref" id="ref">Réf. —</span>
+        </div>
+        <dl>
+          <dt>Nom de code</dt><dd id="d-name">—</dd>
+          <dt>Pseudo</dt><dd id="d-user">—</dd>
+          <dt>Contact</dt><dd id="d-email">—</dd>
+          <dt>Statut</dt><dd id="d-status">—</dd>
+        </dl>
+      </section>
+
+      <!-- Préférences -->
+      <section class="dossier section">
+        <h2>Préférences</h2>
+        <form class="form" id="profile" novalidate>
+          <div class="field">
+            <label for="p-name">Prénom affiché en jeu</label>
+            <input class="input" id="p-name" name="displayName" required minlength="2" maxlength="24">
+          </div>
+          <label class="switch">Sons pendant les parties <input type="checkbox" name="sound" id="p-sound"></label>
+          <label class="switch">Vibrations <input type="checkbox" name="vibration" id="p-vib"></label>
+          <button class="btn btn--primary" type="submit">Enregistrer</button>
+        </form>
+      </section>
+
+      <!-- Historique -->
+      <section class="dossier section">
+        <h2>Missions accomplies</h2>
+        <ul class="history" id="history"></ul>
+      </section>
+
+      <!-- Sécurité -->
+      <section class="dossier section" id="securite">
+        <h2>Mot de passe</h2>
+        <div class="alert alert--error" id="need-password" hidden>
+          Par sécurité, ton mot de passe a été effacé à la confirmation de ton adresse. Choisis-en un nouveau.
+        </div>
+        <form class="form" id="password" novalidate>
+          <div class="field" id="current-wrap">
+            <label for="pw-current">Mot de passe actuel</label>
+            <input class="input" id="pw-current" name="current" type="password" autocomplete="current-password" maxlength="128">
+          </div>
+          <div class="field">
+            <label for="pw-new">Nouveau mot de passe</label>
+            <input class="input" id="pw-new" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+          </div>
+          <p class="form__hint">Les autres appareils connectés seront déconnectés.</p>
+          <button class="btn" type="submit">Changer le mot de passe</button>
+        </form>
+      </section>
+
+      <section class="dossier section">
+        <h2>Double authentification <span class="badge" id="twofa-badge">—</span></h2>
+        <div class="alert alert--error" id="admin-2fa" hidden>
+          Compte administrateur : la double authentification est obligatoire avant d'ouvrir l'espace Directeur.
+        </div>
+        <p class="muted" id="twofa-text"></p>
+
+        <!-- Activation -->
+        <form class="form" id="twofa-setup" novalidate hidden>
+          <div class="field pw-field">
+            <label for="tf-pw">Mot de passe</label>
+            <input class="input" id="tf-pw" name="password" type="password" autocomplete="current-password" maxlength="128">
+          </div>
+          <button class="btn btn--primary" type="submit">Activer</button>
+        </form>
+        <form class="form" id="twofa-enable" novalidate hidden>
+          <p class="muted">Scanne ce QR code avec ton application d'authentification (Google Authenticator, Aegis, 1Password…), puis saisis le code affiché.</p>
+          <img class="qr" id="qr" alt="QR code de configuration" width="220" height="220">
+          <p class="secret" id="secret"></p>
+          <div class="field">
+            <label for="tf-code">Code à 6 chiffres</label>
+            <input class="input mono" id="tf-code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6">
+          </div>
+          <button class="btn btn--primary" type="submit">Confirmer</button>
+        </form>
+
+        <!-- Codes de secours (affichés une seule fois) -->
+        <div class="form" id="backup" hidden>
+          <p><strong>Codes de secours</strong> : chacun ne sert qu'une fois si tu perds ton téléphone. Note-les maintenant, ils ne seront plus affichés.</p>
+          <div class="codes" id="codes"></div>
+        </div>
+
+        <!-- Gestion quand la 2FA est active -->
+        <form class="form" id="twofa-manage" novalidate hidden>
+          <div class="field pw-field">
+            <label for="tm-pw">Mot de passe</label>
+            <input class="input" id="tm-pw" name="password" type="password" autocomplete="current-password" maxlength="128">
+          </div>
+          <div class="field">
+            <label for="tm-code">Code de l'application ou code de secours</label>
+            <input class="input mono" id="tm-code" name="code" autocomplete="one-time-code" maxlength="11">
+          </div>
+          <div class="row">
+            <button class="btn" type="submit" data-action="backup">Nouveaux codes de secours</button>
+            <button class="btn btn--ghost" type="submit" data-action="disable" id="disable-2fa">Désactiver</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="dossier section">
+        <h2>Adresse e-mail</h2>
+        <form class="form" id="email" novalidate>
+          <div class="field">
+            <label for="em-new">Nouvelle adresse</label>
+            <input class="input" id="em-new" name="email" type="email" autocomplete="email" required maxlength="254">
+          </div>
+          <div class="field pw-field">
+            <label for="em-pw">Mot de passe</label>
+            <input class="input" id="em-pw" name="password" type="password" autocomplete="current-password" maxlength="128">
+          </div>
+          <div class="field" id="em-code-wrap" hidden>
+            <label for="em-code">Code 2FA</label>
+            <input class="input mono" id="em-code" name="code" autocomplete="one-time-code" maxlength="11">
+          </div>
+          <p class="form__hint">Un lien de confirmation partira à la nouvelle adresse ; l'ancienne sera prévenue.</p>
+          <button class="btn" type="submit">Changer d'adresse</button>
+        </form>
+      </section>
+
+      <section class="dossier section">
+        <h2>Supprimer mon compte</h2>
+        <form class="form" id="delete" novalidate>
+          <p class="muted">Définitif. Ton prénom restera visible dans l'historique des parties des autres joueurs.</p>
+          <div class="field pw-field">
+            <label for="del-pw">Mot de passe</label>
+            <input class="input" id="del-pw" name="password" type="password" autocomplete="current-password" maxlength="128">
+          </div>
+          <div class="field">
+            <label for="del-confirm">Écris SUPPRIMER</label>
+            <input class="input" id="del-confirm" name="confirm" autocomplete="off" maxlength="20">
+          </div>
+          <button class="btn btn--ghost" type="submit">Supprimer définitivement</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/compte.js"></script>
+</body>
+</html>

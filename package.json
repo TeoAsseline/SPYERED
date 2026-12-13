@@ -14,13 +14,20 @@
     "dev": "node --watch server.js",
     "test": "node --test --test-concurrency=1 tests/",
     "check": "node scripts/check.js",
-    "icons": "node scripts/build-icons.js"
+    "icons": "node scripts/build-icons.js",
+    "admin:promote": "node scripts/make-admin.js"
   },
   "dependencies": {
+    "argon2": "^0.44.0",
     "better-sqlite3": "^11.10.0",
+    "better-sqlite3-session-store": "^0.1.0",
     "compression": "^1.8.2",
     "dotenv": "^16.6.1",
     "express": "^4.22.3",
+    "express-session": "^1.19.0",
+    "nodemailer": "^10.6.6",
+    "otplib": "^12.0.1",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.6"
   }
 }
