@@ -1,0 +1,238 @@
+/* ═══════════════════════════════════════════════════════════════════
+   SPYERED — charte graphique
+   Espionnage, Secret Défense, chic et nocturne.
+   Aucune police externe : piles système (CSP 'self', pas de CDN).
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Palette officielle */
+  --noir:        #09090B;   /* fond principal */
+  --anthracite:  #141418;   /* cartes, modales, chat */
+  --acier:       #27272A;   /* bordures subtiles */
+  --blanc:       #FAFAFA;   /* texte principal */
+  --argent:      #A1A1AA;   /* texte secondaire */
+  --rouge:       #E11D48;   /* action principale, alerte, kill */
+  --sang:        #4C0519;   /* fond badge, danger */
+  --radar:       #10B981;   /* validation, succès (usage ponctuel) */
+
+  /* Dérivés */
+  --rouge-vif:   #F43F5E;
+  --rouge-voile: rgba(225, 29, 72, 0.12);
+  --anthracite-2: #1B1B21;
+
+  /* Typographie */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Rythme */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color-scheme: dark;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--noir);
+  color: var(--blanc);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img, svg { display: block; max-width: 100%; }
+
+a { color: var(--blanc); text-decoration-color: var(--rouge); text-underline-offset: 3px; }
+a:hover { color: var(--rouge-vif); }
+
+h1, h2, h3 { line-height: 1.15; margin: 0 0 0.5em; letter-spacing: -0.01em; }
+p { margin: 0 0 1em; }
+
+::selection { background: var(--rouge); color: var(--blanc); }
+
+:focus-visible { outline: 2px solid var(--rouge); outline-offset: 3px; border-radius: var(--r-sm); }
+
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--argent); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* ── Mise en page ─────────────────────────────────────────────────── */
+.container { width: min(1100px, 100% - 2rem); margin-inline: auto; }
+.stack > * + * { margin-top: 1rem; }
+
+/* ── Libellé classifié (petites capitales mono) ───────────────────── */
+.classified {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--argent);
+}
+.classified--red { color: var(--rouge); }
+
+/* ── Boutons ──────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 48px;                          /* cible tactile confortable */
+  padding: 0.75rem 1.4rem;
+  border: 1px solid var(--acier);
+  border-radius: var(--r-md);
+  background: var(--anthracite);
+  color: var(--blanc);
+  font: 600 0.95rem/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.btn:hover { border-color: var(--argent); color: var(--blanc); }
+.btn:active { transform: scale(0.97); }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+.btn--primary { background: var(--rouge); border-color: var(--rouge); }
+.btn--primary:hover { background: var(--rouge-vif); border-color: var(--rouge-vif); box-shadow: 0 0 24px var(--rouge-voile); }
+.btn--ghost { background: transparent; }
+.btn--success { background: transparent; border-color: var(--radar); color: var(--radar); }
+
+/* ── Dossier classifié (carte) ────────────────────────────────────── */
+.dossier {
+  position: relative;
+  background: var(--anthracite);
+  border: 1px solid var(--acier);
+  border-radius: var(--r-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.dossier::before {                           /* liseré rouge en tête de dossier */
+  content: "";
+  position: absolute; inset: 0 0 auto 0; height: 3px;
+  background: linear-gradient(90deg, var(--rouge), transparent 70%);
+}
+.dossier__head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  padding-bottom: 0.75rem; margin-bottom: 1rem;
+  border-bottom: 1px dashed var(--acier);
+}
+.dossier__ref { font-family: var(--font-mono); font-size: 0.8rem; color: var(--argent); }
+.dossier dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0; font-family: var(--font-mono); font-size: 0.9rem; }
+.dossier dt { color: var(--argent); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; padding-top: 0.15rem; }
+.dossier dd { margin: 0; }
+
+/* Texte caviardé : révélé au survol ou au focus */
+.redacted {
+  background: var(--blanc); color: transparent; border-radius: 2px;
+  padding: 0 0.2em; transition: background 0.3s, color 0.3s;
+}
+.redacted:hover, .redacted:focus { background: transparent; color: var(--blanc); }
+
+/* ── Tampons (TOP SECRET, CONFIDENTIEL, ÉLIMINÉ) ───────────────────── */
+.stamp {
+  display: inline-block;
+  padding: 0.35em 0.8em;
+  border: 3px double currentColor;
+  border-radius: var(--r-sm);
+  font: 800 1rem/1 var(--font-mono);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rouge);
+  transform: rotate(-8deg);
+  opacity: 0.9;
+  mix-blend-mode: screen;
+  user-select: none;
+}
+.stamp--white { color: var(--blanc); }
+.stamp--green { color: var(--radar); }
+.stamp--big { font-size: 2rem; border-width: 5px; }
+.stamp--slam { animation: stamp-slam 0.45s var(--ease) both; }
+
+@keyframes stamp-slam {
+  0%   { transform: rotate(-8deg) scale(2.4); opacity: 0; }
+  60%  { transform: rotate(-8deg) scale(0.92); opacity: 1; }
+  100% { transform: rotate(-8deg) scale(1); opacity: 0.9; }
+}
+
+/* ── Badges ───────────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex; align-items: center; gap: 0.35em;
+  padding: 0.2em 0.65em;
+  border-radius: 999px;
+  font: 600 0.72rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em; text-transform: uppercase;
+  background: var(--acier); color: var(--blanc);
+}
+.badge--danger { background: var(--sang); color: #FDA4AF; }
+.badge--new { background: var(--rouge-voile); color: var(--rouge-vif); border: 1px solid var(--rouge); }
+.badge--ok { background: rgba(16, 185, 129, 0.12); color: var(--radar); }
+
+/* ── Formulaires ──────────────────────────────────────────────────── */
+.field { display: grid; gap: 0.4rem; }
+.field label { font: 600 0.75rem/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--argent); }
+.input, .textarea, .select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 0.9rem;
+  background: var(--noir);
+  border: 1px solid var(--acier);
+  border-radius: var(--r-md);
+  color: var(--blanc);
+  font: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input:focus, .textarea:focus, .select:focus { outline: none; border-color: var(--rouge); box-shadow: 0 0 0 3px var(--rouge-voile); }
+.textarea { min-height: 120px; resize: vertical; }
+
+/* ── Œil qui scrute (logo animé) ──────────────────────────────────── */
+.eye-pulse { animation: eye-pulse 3.2s ease-in-out infinite; }
+@keyframes eye-pulse {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+  50%      { filter: drop-shadow(0 0 18px rgba(225, 29, 72, 0.55)); }
+}
+
+/* Ligne de balayage radar */
+.scanline { position: relative; overflow: hidden; }
+.scanline::after {
+  content: ""; position: absolute; inset: -50% 0 auto 0; height: 50%;
+  background: linear-gradient(180deg, transparent, rgba(225, 29, 72, 0.08), transparent);
+  animation: scan 4s linear infinite;
+  pointer-events: none;
+}
+@keyframes scan { to { transform: translateY(300%); } }
+
+/* ── Page provisoire (étape 0) ────────────────────────────────────── */
+.hero {
+  min-height: 100vh; min-height: 100dvh;
+  display: grid; place-items: center; text-align: center;
+  padding: 3rem 1rem;
+  background: radial-gradient(ellipse at 50% 40%, rgba(225, 29, 72, 0.10), transparent 60%);
+}
+.hero__logo { width: clamp(140px, 30vw, 220px); margin: 0 auto 1.5rem; }
+.hero__title {
+  font: 800 clamp(2.4rem, 8vw, 4.5rem)/1 var(--font-mono);
+  letter-spacing: 0.18em;
+  margin: 0 0 0.75rem;
+}
+.hero__title span { color: var(--rouge); }
+.hero__tagline { color: var(--argent); max-width: 36rem; margin: 0 auto 2rem; }
+.hero__stamp { margin-top: 2.5rem; }
+
+/* ── Accessibilité : animations réduites ──────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

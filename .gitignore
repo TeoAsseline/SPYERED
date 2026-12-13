@@ -1,0 +1,29 @@
+# Variables d'environnement — NE JAMAIS COMMIT
+# Tout .env est exclu, sauf le modèle.
+.env*
+!.env.example
+
+# Dépendances
+node_modules/
+
+# Données de production (base SQLite, sauvegardes, photos de quêtes)
+*.db
+*.db-shm
+*.db-wal
+data/
+backups/
+
+# Logs (pm2)
+logs/
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp

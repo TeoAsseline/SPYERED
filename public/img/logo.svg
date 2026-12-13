@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SPYERED">
+  <title>SPYERED</title>
+  <rect width="512" height="512" rx="112" fill="#09090B"/>
+  <defs>
+    <filter id="spy-glow" x="-100%" y="-50%" width="300%" height="200%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+  <path d="M256 226 C275 258 275 318 256 350 C237 318 237 258 256 226 Z" fill="#E11D48" opacity="0.55" filter="url(#spy-glow)"/>
+  <path d="M204 396 C152 372 126 306 140 228 L166 112 L228 184 Q256 174 284 184 L346 112 L372 228 C386 306 360 372 308 396"
+        fill="none" stroke="#FAFAFA" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <g stroke="#E11D48" stroke-width="6" stroke-linecap="round" opacity="0.8">
+    <line x1="256" y1="198" x2="256" y2="212"/>
+    <line x1="256" y1="364" x2="256" y2="378"/>
+    <line x1="200" y1="288" x2="214" y2="288"/>
+    <line x1="298" y1="288" x2="312" y2="288"/>
+  </g>
+  <path d="M256 226 C275 258 275 318 256 350 C237 318 237 258 256 226 Z" fill="#E11D48"/>
+  <circle cx="251" cy="270" r="4.5" fill="#FAFAFA" opacity="0.9"/>
+</svg>
