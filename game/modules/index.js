@@ -7,4 +7,6 @@
  */
 'use strict';
 
-module.exports = {};
+module.exports = {
+  foulard: require('./foulard'),
+};

@@ -61,7 +61,8 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 | Réglages des jeux, briques de pouvoirs et de quêtes, valeurs de départ | `db/catalog.js` (le formulaire admin est généré depuis ce fichier) |
 | Réglages de l'app, clé Gemini chiffrée, appels à l'IA | `lib/settings.js`, `lib/gemini.js` |
 | Statistiques sans cookie, contrôles de sécurité | `lib/stats.js`, `lib/security-check.js` |
-| Moteur de parties (salon, lancement, actions, fin, horloge) et interface des modules | `game/engine.js` (lire l'en-tête), modules dans `game/modules/` |
+| Moteur de parties (salon, lancement, actions, fin, horloge) et interface des modules | `game/engine.js` (lire l'en-tête), modules dans `game/modules/`, refus `game/errors.js` |
+| Protocole Foulard Rouge (boucle, éliminations, Directeur, trêves, indices) | `game/modules/foulard.js`, client `public/js/games/foulard.js` |
 | Temps réel socket.io (pousse les vues, jamais d'action), livraison des notifications | `game/realtime.js` |
 | API parties, notifications, Web Push, jeux du QG | `routes/sessions.js` ; push `lib/push.js` ; page `public/partie.html` + `js/partie.js` ; socket côté client `js/live.js` |
 | Colonnes ajoutées après coup (SQLite n'a pas `ADD COLUMN IF NOT EXISTS`) | `COLUMNS` dans `db/database.js` |

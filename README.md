@@ -9,7 +9,7 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 4 (moteur de parties)**. Socle, authentification, vitrine, QG, sons, PWA, admin « Directeur de l'Agence », salons temps réel, notifications et Web Push sont en place. Les jeux eux-mêmes arrivent aux étapes 5 à 8.
+> État : **étape 5 (Protocole Foulard Rouge)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications et le premier jeu, Protocole Foulard Rouge, sont en place. Alibi, Dossier Croisé et le solo arrivent aux étapes 6 à 8.
 > L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack
@@ -48,6 +48,7 @@ npm run dev               # http://localhost:7800, rechargement automatique
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | non | Clés Web Push. Absentes : générées au premier démarrage et gardées en base (privée chiffrée avec `TOTP_ENC_KEY`) | — |
 | `VAPID_SUBJECT` | non | Contact annoncé aux services push (`mailto:` ou URL du site) | `https://spyered.teoasseline.fr` |
 | `PUSH_SEND` | non | `false` : aucune notification push n'est envoyée (tests) | `true` |
+| `GAME_TZ` | non | Fuseau des heures de la soirée (trêves de Foulard Rouge) | `Europe/Paris` |
 
 ## Scripts npm
 

@@ -87,6 +87,8 @@
   /** Vibration (Android ; iOS l'ignore). Motif en millisecondes, ex. [100, 50, 100]. */
   function vibrate(pattern) {
     if (!prefs.vibration || !navigator.vibrate) return;
+    // Avant le premier geste, le navigateur refuse (et le signale en erreur) : on s'abstient.
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     try { navigator.vibrate(pattern); } catch (_) { /* ignoré */ }
   }
 

@@ -128,7 +128,7 @@ test('lancement, vues privées, actions, fin', () => {
     assert.throws(() => engine.start(host, s.code), /bloque le départ/);
     db.prepare("UPDATE session_players SET display_name = 'Agent C' WHERE user_id = ?").run(c.id);
 
-    assert.throws(() => engine.action(a, s.code, 'gagner'), /pas en cours/);
+    assert.throws(() => engine.action(a, s.code, 'gagner'), /pas encore commencé/);
     engine.start(host, s.code);
     assert.throws(() => engine.start(host, s.code), /déjà été lancée/);
     assert.throws(() => engine.join(makeUser(), s.code), { code: 'closed' });

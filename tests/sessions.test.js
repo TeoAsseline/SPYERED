@@ -38,7 +38,7 @@ test('jeux disponibles ; créer exige une adresse confirmée', async () => {
   const { c } = await registerAndLogin(srv.url, 'hote_jeux');
   const g = await c.get('/api/games');
   assert.deepEqual(g.data.games.map(x => x.code), ['foulard', 'alibi', 'dossier', 'solo']);
-  assert.ok(g.data.games.every(x => x.playable === false), 'aucun module branché à cette étape');
+  assert.deepEqual(g.data.games.filter(x => x.playable).map(x => x.code), ['foulard']);
 
   // Compte non confirmé : connecté, mais pas de création.
   const u = client(srv.url);

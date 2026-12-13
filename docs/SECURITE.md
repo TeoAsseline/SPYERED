@@ -74,6 +74,13 @@ Référence commune : `../STANDARDS.md` (NIST SP 800-63B-4, OWASP ASVS 5).
 - Web Push : abonnement validé (HTTPS, clés au bon format), 10 appareils par compte, abonnements morts supprimés
   (404/410). Contenu chiffré de bout en bout par le protocole ; seuls le titre et le texte sont envoyés.
 
+## Protocole Foulard Rouge
+
+- Un agent ne reçoit que sa cible, son mode et son mot ; un éliminé ne voit plus rien de la boucle. Seul le
+  Directeur voit tout. Le drapeau « faux » d'un indice n'est révélé qu'à la fin, dans le récapitulatif.
+- Chaque action vérifie le rôle (Directeur ou agent en vie) et l'état relu dans la transaction ; une action
+  refusée ne prévient personne (les notifications partent après validation).
+
 ## Volontairement accepté
 
 - **Adresse non confirmée** : un compte peut se connecter et rejoindre une partie avant de confirmer

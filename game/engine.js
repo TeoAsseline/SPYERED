@@ -11,10 +11,14 @@
  *     validateStart(ctx)            → message d'erreur ou null (avant le lancement)
  *     start(ctx)                    → prépare la partie (dans une transaction)
  *     viewFor(ctx, me)              → ce que ce joueur voit, et rien d'autre
+ *     lobbyView(ctx, me)            → facultatif, vue dans le salon (ex. trêves du Directeur)
  *     actions: { nom(ctx, me, data) → résultat }  (lève EngineError pour refuser)
+ *       ou { nom: { when: ['lobby', 'running'], run(ctx, me, data) } } pour une action permise au salon
  *     tick(ctx)                     → facultatif, appelé toutes les 5 s pour les parties en cours
  *     onLeave(ctx, player)          → facultatif, un joueur quitte une partie en cours
- *   ctx = { session, config, players, engine } ; le moteur relit tout en base à chaque appel.
+ *   ctx = { session, config, players, engine, state } ; le moteur relit tout en base à chaque appel.
+ *   Aides : engine.saveState(sessionId, obj), engine.savePlayerState(playerId, obj),
+ *   engine.notify(...) (envoyée seulement si la transaction aboutit), engine.log(...), engine.finish(...).
  */
 'use strict';
 
@@ -22,6 +26,7 @@ const crypto = require('crypto');
 const { EventEmitter } = require('events');
 const { db } = require('../db/connection');
 const modules = require('./modules');
+const { EngineError } = require('./errors');
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';     // sans 0/O, 1/I/L : se dicte à voix haute
 const LIVE = ['lobby', 'running', 'paused'];
@@ -29,9 +34,6 @@ const MULTI_GAMES = ['foulard', 'alibi', 'dossier'];        // le solo a son pro
 // Rôle de l'hôte : le Directeur de Foulard Rouge est hors de la boucle ; ailleurs il joue.
 const HOST_ROLE = { foulard: 'director', alibi: 'player', dossier: 'player' };
 
-class EngineError extends Error {
-  constructor(message, status = 400, code = 'refused') { super(message); this.status = status; this.code = code; }
-}
 
 const Q = {
   game: db.prepare('SELECT * FROM game_types WHERE code = ?'),
@@ -63,6 +65,8 @@ const Q = {
   hostedLive: db.prepare(`SELECT * FROM game_sessions WHERE host_user_id = ? AND status IN ('lobby', 'running', 'paused')`),
   hostedRecent: db.prepare('SELECT COUNT(*) AS n FROM game_sessions WHERE host_user_id = ? AND created_at > ?'),
   userName: db.prepare('SELECT username FROM users WHERE id = ?'),
+  saveState: db.prepare('UPDATE game_sessions SET state_json = ? WHERE id = ?'),
+  savePlayerState: db.prepare('UPDATE session_players SET state_json = ? WHERE id = ?'),
 };
 
 const parse = json => { try { return JSON.parse(json); } catch (_) { return {}; } };
@@ -86,6 +90,7 @@ class Engine extends EventEmitter {
     super();
     this.setMaxListeners(50);
     this.ticker = null;
+    this.queue = null;
   }
 
   // ── Lecture ──────────────────────────────────────────────────────
@@ -97,7 +102,28 @@ class Engine extends EventEmitter {
   }
 
   ctx(session) {
-    return { session, config: parse(session.config_json), players: Q.players.all(session.id), engine: this };
+    return { session, config: parse(session.config_json), state: parse(session.state_json || '{}'),
+      players: Q.players.all(session.id).map(p => ({ ...p, state: parse(p.state_json || '{}') })), engine: this };
+  }
+
+  saveState(sessionId, state) { Q.saveState.run(JSON.stringify(state), sessionId); }
+  savePlayerState(playerId, state) { Q.savePlayerState.run(JSON.stringify(state), playerId); }
+
+  /**
+   * Transaction du moteur : les notifications émises pendant fn ne partent qu'une fois la
+   * transaction validée (une action refusée ne prévient personne).
+   */
+  tx(fn) {
+    const outer = !this.queue;
+    if (outer) this.queue = [];
+    try {
+      const out = db.transaction(fn)();
+      if (outer) { const q = this.queue; this.queue = null; for (const n of q) this.emit('notify', n); }
+      return out;
+    } catch (err) {
+      if (outer) this.queue = null;
+      throw err;
+    }
   }
 
   /** Vue complète d'une partie pour un compte (membre ou non). */
@@ -126,7 +152,10 @@ class Engine extends EventEmitter {
     }));
     base.me = me ? { id: me.id, role: me.role, status: me.status } : null;
     const mod = modules[session.game_code];
-    if (mod && session.status !== 'lobby' && me) base.view = mod.viewFor(ctx, me);
+    if (mod && me) {
+      if (session.status !== 'lobby') base.view = mod.viewFor(ctx, ctx.players.find(p => p.id === me.id));
+      else if (mod.lobbyView) base.view = mod.lobbyView(ctx, ctx.players.find(p => p.id === me.id));
+    }
     return base;
   }
 
@@ -189,12 +218,12 @@ class Engine extends EventEmitter {
     if (s.status === 'lobby') {
       db.transaction(() => { this.log(s.id, 'leave', null, null, { name: p.display_name }); Q.delPlayer.run(p.id); })();
     } else if (LIVE.includes(s.status)) {
-      db.transaction(() => {
+      this.tx(() => {
         Q.setPlayerStatus.run('left', p.id);
         this.log(s.id, 'leave', p.id);
         const mod = modules[s.game_code];
-        if (mod && mod.onLeave) mod.onLeave(this.ctx(Q.byId.get(s.id)), { ...p, status: 'left' });
-      })();
+        if (mod && mod.onLeave && s.status !== 'lobby') mod.onLeave(this.ctx(Q.byId.get(s.id)), { ...p, status: 'left' });
+      });
     }
     this.changed(s.id);
   }
@@ -225,11 +254,11 @@ class Engine extends EventEmitter {
     if (problem) throw new EngineError(problem, 409);
     const now = Date.now();
     const plannedEnd = ctx.config.durationMin ? now + ctx.config.durationMin * 60_000 : null;
-    db.transaction(() => {
+    this.tx(() => {
       if (!Q.start.run(now, plannedEnd, s.id).changes) throw new EngineError('La partie a déjà été lancée.', 409);
-      mod.start(this.ctx(Q.byId.get(s.id)));
       this.log(s.id, 'start', null, null, { players: count });
-    })();
+      mod.start(this.ctx(Q.byId.get(s.id)));
+    });
     for (const uid of this.memberUserIds(s.id)) {
       this.notify(uid, s.id, { kind: 'system', title: 'L’opération commence', body: '« ' + s.title + ' » est lancée. Ouvre ton dossier.', data: { url: '/partie/' + s.code } });
     }
@@ -263,12 +292,20 @@ class Engine extends EventEmitter {
   action(user, code, name, data) {
     const s = this.session(code);
     const mod = modules[s.game_code];
-    const handler = mod && mod.actions && Object.prototype.hasOwnProperty.call(mod.actions, name) ? mod.actions[name] : null;
-    if (!handler) throw new EngineError('Action inconnue.', 400);
-    if (s.status !== 'running') throw new EngineError('La partie n’est pas en cours.', 409);
+    const def = mod && mod.actions && Object.prototype.hasOwnProperty.call(mod.actions, name) ? mod.actions[name] : null;
+    if (!def) throw new EngineError('Action inconnue.', 400);
+    const run = typeof def === 'function' ? def : def.run;
+    const when = typeof def === 'function' ? ['running'] : (def.when || ['running']);
+    if (!when.includes(s.status)) {
+      throw new EngineError(s.status === 'lobby' ? 'La partie n’a pas encore commencé.' : 'La partie n’est pas en cours.', 409);
+    }
     const me = Q.player.get(s.id, user.id);
     if (!me) throw new EngineError('Tu ne fais pas partie de cette partie.', 403, 'notmember');
-    const result = db.transaction(() => handler(this.ctx(s), me, data && typeof data === 'object' ? data : {}))();
+    const input = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    const result = this.tx(() => {
+      const ctx = this.ctx(Q.byId.get(s.id));             // relu dans la transaction
+      return run(ctx, ctx.players.find(p => p.id === me.id), input);
+    });
     this.changed(s.id);
     return result === undefined ? { ok: true } : result;
   }
@@ -297,7 +334,9 @@ class Engine extends EventEmitter {
    * livraison (socket si l'app est ouverte, Web Push sinon).
    */
   notify(userId, sessionId, { kind = 'system', title, body = '', data = {}, fake = false }) {
-    this.emit('notify', { userId, sessionId, kind, title: String(title).slice(0, 120), body: String(body).slice(0, 500), data, fake: !!fake });
+    if (!userId) return;
+    const n = { userId, sessionId, kind, title: String(title).slice(0, 120), body: String(body).slice(0, 500), data, fake: !!fake };
+    if (this.queue) this.queue.push(n); else this.emit('notify', n);
   }
 
   changed(sessionId) { this.emit('changed', sessionId); }
@@ -309,10 +348,19 @@ class Engine extends EventEmitter {
       for (const s of Q.running.all()) {
         const mod = modules[s.game_code];
         if (!mod || !mod.tick) continue;
-        try { db.transaction(() => mod.tick(this.ctx(s)))(); } catch (err) { console.error('  ⚠️  tick ' + s.code + ' :', err.message); }
+        try { if (this.tx(() => mod.tick(this.ctx(s), Date.now()))) this.changed(s.id); }
+        catch (err) { console.error('  ⚠️  tick ' + s.code + ' :', err.message); }
       }
     }, 5000);
     this.ticker.unref();
+  }
+
+  /** Un passage d'horloge immédiat (tests). */
+  tickNow(now = Date.now()) {
+    for (const s of Q.running.all()) {
+      const mod = modules[s.game_code];
+      if (mod && mod.tick && this.tx(() => mod.tick(this.ctx(s), now))) this.changed(s.id);
+    }
   }
 }
 

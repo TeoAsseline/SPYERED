@@ -50,6 +50,8 @@
         <p class="form__hint" id="lobby-hint"></p>
       </div>
 
+      <div id="lobby-extra"></div>
+
       <div class="row" id="host-actions" hidden>
         <button class="btn" type="button" id="cancel-btn">Annuler l'opération</button>
         <button class="btn btn--primary" type="button" id="start-btn">Lancer l'opération</button>
@@ -78,6 +80,7 @@
       <h1 data-bind="title"></h1>
       <p class="muted" id="ended-text"></p>
       <ol class="players" id="ranking"></ol>
+      <div id="ended-extra"></div>
       <a class="btn btn--primary" href="/app">Retour au QG</a>
     </section>
   </main>
@@ -97,6 +100,7 @@
   <script src="/js/common.js"></script>
   <script src="/js/sound.js"></script>
   <script src="/js/live.js"></script>
+  <script src="/js/games/foulard.js"></script>
   <script src="/js/partie.js"></script>
 </body>
 </html>

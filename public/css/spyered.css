@@ -552,3 +552,53 @@ ol.players { counter-reset: none; }
 @keyframes slide-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .players li { animation: none; } }
 #inbox .dossier__head .linkbtn { white-space: nowrap; font-size: 0.8rem; }
+
+/* ── Protocole Foulard Rouge (étape 5) ───────────────────────────── */
+.truce { display: grid; gap: 0.2rem; padding: 0.85rem 1rem; border-radius: var(--r-md); border: 1px solid var(--radar);
+  background: rgba(16, 185, 129, 0.08); color: var(--blanc); }
+.truce__title { font: 700 0.75rem/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--radar); }
+.truce-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.truce-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.truce-row .input { width: auto; flex: 1 1 110px; }
+
+.mission { position: relative; overflow: hidden; }
+.mission__body { min-height: 140px; display: grid; align-content: center; gap: 0.35rem; }
+.mission__target { margin: 0 0 0.6rem; font-size: clamp(1.8rem, 8vw, 2.6rem); font-weight: 800; color: var(--blanc); overflow-wrap: anywhere; }
+.mission__word { margin: 0.2rem 0 0; font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 700; color: var(--rouge-vif, #FB7185); }
+.mission__veil { width: 100%; min-height: 140px; border: 1px dashed var(--acier); border-radius: var(--r-md); cursor: pointer;
+  background: repeating-linear-gradient(135deg, rgba(255,255,255,0.02) 0 12px, rgba(255,255,255,0.05) 12px 24px);
+  color: var(--argent); font: 600 0.8rem/1.4 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 1rem; }
+.mission__veil:hover { border-color: var(--rouge); color: var(--blanc); }
+.mission--dead { text-align: center; }
+.btn--kill { width: 100%; min-height: 3.4rem; font-size: 1rem; }
+
+.claim-alert { padding: 1rem; border-radius: var(--r-md); border: 2px solid var(--rouge); background: var(--sang); color: var(--blanc);
+  display: grid; gap: 0.5rem; animation: claim-pulse 1.6s infinite; }
+@keyframes claim-pulse { 50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0.25); } }
+@media (prefers-reduced-motion: reduce) { .claim-alert { animation: none; } }
+
+.kpis--small { grid-template-columns: repeat(2, 1fr); margin: 0; }
+.kpis--small > div { display: grid; gap: 0.2rem; text-align: center; }
+.kpis--small strong { font: 800 2rem/1 var(--font-mono); }
+.kpis--small span { color: var(--argent); font-size: 0.8rem; }
+
+.loop { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.loop__item { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.75rem; align-items: center; padding: 0.7rem 0.85rem;
+  border: 1px solid var(--acier); border-left: 3px solid var(--rouge); border-radius: 8px; }
+.loop__who { display: flex; gap: 0.5rem; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
+.loop__how { grid-column: 1; }
+.loop__target { grid-column: 1; color: var(--argent); }
+.loop__item .linkbtn { grid-column: 2; grid-row: 1 / span 3; }
+.fallen { margin-top: 0.75rem; }
+.fallen summary { cursor: pointer; color: var(--argent); }
+
+.claims { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.claim { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--acier); border-radius: 8px; }
+.claim--contested { border-color: var(--rouge); background: var(--rouge-voile); }
+
+.recap { text-align: left; margin: 1rem 0; display: grid; gap: 0.4rem; }
+.recap__winners { font-size: 1.4rem; font-weight: 800; margin: 0 0 0.5rem; }
+.timeline { margin: 0 0 0.75rem; padding-left: 1.2rem; display: grid; gap: 0.35rem; color: var(--blanc); }
+.timeline time { color: var(--argent); margin-right: 0.35rem; }
+.truces-line { margin-top: 1rem; line-height: 2; }
+.truces-line .chip, .lobby-extra .chip { display: inline-block; padding: 0.15rem 0.6rem; font: 600 0.8rem/1.4 var(--font-mono); }

@@ -19,6 +19,18 @@
 
   const call = (path, body) => api('POST', '/api/sessions/' + encodeURIComponent(code) + path, body || {});
 
+  /** Outils donnés aux modules de jeu : action serveur (erreur affichée), confirmation, alerte. */
+  const gameApi = {
+    async action(name, data, button) {
+      const r = await busy(button || null, () => call('/action', { action: name, data: data || {} }));
+      if (!r.ok) { showAlert(msg, r.data.error || 'Action impossible.'); if (window.Spy.sound) window.Spy.sound.play('denied'); return null; }
+      msg.hidden = true;
+      return r.data;
+    },
+    confirm: (title, text, ok) => confirmDialog(title, text, ok),
+    name: id => { const p = state && state.players && state.players.find(x => x.id === id); return p ? p.name : 'Agent inconnu'; },
+  };
+
   function confirmDialog(title, text, ok = 'Confirmer') {
     return new Promise(resolve => {
       const d = $('#confirm');
@@ -76,26 +88,30 @@
     $('#host-actions').hidden = !s.isHost;
     $('#player-actions').hidden = s.isHost;
     $('#start-btn').disabled = missing > 0 || !s.canStart;
+    const mod = window.Spy.games[s.game];
+    if (mod && mod.renderLobby) mod.renderLobby($('#lobby-extra'), s, gameApi);
   }
 
   function renderRunning(s) {
     $('#running-host-actions').hidden = !s.isHost;
     $('#running-info').textContent = s.plannedEndAt
       ? 'Fin prévue vers ' + new Date(s.plannedEndAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.'
-      : s.playerCount + ' agents en mission.';
+      : (s.view && s.view.aliveCount != null ? s.view.aliveCount : s.playerCount) + ' agents en mission.';
     const mod = window.Spy.games[s.game];
-    if (mod) mod.render($('#game'), s, { action: (name, data) => call('/action', { action: name, data }) });
+    if (mod) mod.render($('#game'), s, gameApi);
     else $('#game').innerHTML = '<p class="empty">Le dossier de ce jeu arrive bientôt.</p>';
   }
 
   function renderEnded(s) {
     const finished = s.status === 'finished';
-    $('#ended-stamp').textContent = finished ? 'Mission accomplie' : 'Annulée';
+    $('#ended-stamp').textContent = finished ? 'Mission terminée' : 'Annulée';
     $('#ended-stamp').className = 'stamp stamp--big ' + (finished ? 'stamp--green' : '');
     $('#ended-text').textContent = finished ? 'L’opération est terminée.' : 'Cette opération a été annulée.';
     const ranked = (s.players || []).filter(p => p.rank).sort((a, b) => a.rank - b.rank);
+    const mod = window.Spy.games[s.game];
+    if (mod && mod.renderEnded) mod.renderEnded($('#ended-extra'), s, gameApi);
     $('#ranking').innerHTML = ranked.map(p => '<li><span class="players__name">' + p.rank + '. ' + esc(p.name) + '</span>'
-      + (p.score != null ? '<span class="mono">' + p.score + ' pts</span>' : '') + '</li>').join('');
+      + (p.score != null ? '<span class="mono">' + esc(mod && mod.scoreLabel ? mod.scoreLabel(p.score) : p.score + ' pts') + '</span>' : '') + '</li>').join('');
   }
 
   // ── Actions ──────────────────────────────────────────────────────

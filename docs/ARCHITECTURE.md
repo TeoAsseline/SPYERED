@@ -91,6 +91,21 @@ docs/                  documentation
   socket si l'app est ouverte et visible (toast, son, vibration), sinon Web Push. Clés VAPID générées une fois,
   privée chiffrée. Le QG affiche les transmissions et propose d'activer le push sur l'appareil.
 
+## Protocole Foulard Rouge (étape 5)
+
+- Module `game/modules/foulard.js`, client `public/js/games/foulard.js`. Le créateur est le **Directeur** : hors de
+  la boucle, il voit la boucle complète (cibles, modes, mots), les signalements, et envoie des indices vrais ou
+  faux. Il règle les trêves au salon comme en cours de partie, arbitre les contestations, peut exclure un agent.
+- Lancement : boucle fermée tirée au hasard (`crypto.randomInt`). Chaque agent reçoit une cible et un mode parmi
+  ceux autorisés (Poison, Mot de passe) ; un mot piège jamais servi deux fois dans la partie (table `trap_words`).
+- Élimination : l'assassin signale → la victime confirme ou conteste (le Directeur tranche) ; confirmation
+  automatique après `autoConfirmMin` minutes (horloge du moteur). L'assassin hérite de la cible de sa victime avec
+  une **nouvelle** mission : la victime, sortie du jeu, ne connaît donc ni la cible ni le mot de son assassin.
+- Un départ ou une exclusion retire l'agent de la boucle sans compter d'élimination. Trêves en heure de la soirée
+  (`GAME_TZ`), y compris à cheval sur minuit. Fin à `finalists` survivants (2 par défaut), classés premiers ;
+  les autres du dernier tombé au premier. Le récapitulatif révèle modes, mots et faux indices.
+- Côté agent, la carte de mission est scellée par défaut (on l'ouvre à l'abri des regards).
+
 ## Modèle de données
 
 Schéma complet : `db/migrations/001_schema.sql` (validé par Téo le 2026-12-12).
@@ -123,7 +138,7 @@ Relations principales :
 | 2 | Site vitrine, coquille de l'app, sons, PWA | ✅ |
 | 3 | Admin « Directeur de l'Agence » : comptes, stats, sécurité, Gemini, configuration des jeux | ✅ |
 | 4 | Moteur de sessions commun : salons, socket.io, reprise, notifications et Web Push | ✅ |
-| 5 | Jeu 1 : Protocole Foulard Rouge | à faire |
+| 5 | Jeu 1 : Protocole Foulard Rouge | ✅ |
 | 6 | Jeu 2 : Alibi | à faire |
 | 7 | Jeu 3 : Opération Dossier Croisé | à faire |
 | 8 | Solo V1 | à faire |
