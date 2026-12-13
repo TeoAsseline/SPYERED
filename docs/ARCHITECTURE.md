@@ -57,6 +57,24 @@ docs/                  documentation
   qui respectent les préférences du compte.
 - Vignette de partage `og.png` (1200×630) générée par `npm run icons`.
 
+## Directeur de l'Agence (étape 3)
+
+- Accès : compte `is_admin` (`npm run admin:promote`) + 2FA active + déverrouillage par un code
+  TOTP frais (cookie `spyered.admin`, `path=/admin`, `SameSite=Strict`, 12 h, haché dans `admin_sessions`).
+  Un non-admin reçoit une 404. Toute action est inscrite dans `admin_audit` (onglet Journal).
+- `/admin` : Agents (suspendre, déconnecter, droits, supprimer), Opérations (parties, annulation),
+  Jeux (réglages, pouvoirs, quêtes), Mots pièges, IA, Journal. `/admin/stats` et `/admin/securite` : STANDARDS § 3 et 4.
+- **Configurable sans code** : `db/catalog.js` décrit les réglages de chaque jeu (type, bornes, défaut), les
+  briques d'effet des pouvoirs (`fake_hint`, `force_reveal`, `counter_intel`, `extra_hint`, `hunter_trace`,
+  `shield`) et les types de quêtes (`photo`, `tictactoe`, `decrypt`, `free`). L'admin génère ses formulaires
+  depuis ce catalogue et le serveur valide avec les mêmes descriptions. Ajouter une brique = l'ajouter au
+  catalogue **et** l'implémenter dans le moteur du jeu (étape 7).
+- Une partie copie ses règles à sa création (`game_sessions.config_json`) : modifier l'admin ne change pas une
+  partie en cours.
+- IA : clé Gemini testée auprès de Google puis chiffrée (AES-256-GCM, `TOTP_ENC_KEY`) ; modèle, quotas par compte
+  et global, un prompt système par usage (JSON imposé), bouton « Essayer ». Chaque appel est journalisé dans
+  `ai_generations`.
+
 ## Modèle de données
 
 Schéma complet : `db/migrations/001_schema.sql` (validé par Téo le 2026-12-12).
@@ -87,7 +105,7 @@ Relations principales :
 | 0 | Socle : serveur, sécurité, base et schéma, logo et charte, tests, docs | ✅ |
 | 1 | Authentification (argon2id, vérification d'email, magic link, 2FA, limites) | ✅ |
 | 2 | Site vitrine, coquille de l'app, sons, PWA | ✅ |
-| 3 | Admin « Directeur de l'Agence » : comptes, stats, sécurité, Gemini, configuration des jeux | à faire |
+| 3 | Admin « Directeur de l'Agence » : comptes, stats, sécurité, Gemini, configuration des jeux | ✅ |
 | 4 | Moteur de sessions commun : salons, socket.io, reprise, notifications et Web Push | à faire |
 | 5 | Jeu 1 : Protocole Foulard Rouge | à faire |
 | 6 | Jeu 2 : Alibi | à faire |

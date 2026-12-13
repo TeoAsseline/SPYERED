@@ -509,3 +509,4 @@ module.exports = router;
 module.exports.showLink = showLink;
 module.exports.consumeLink = consumeLink;
 module.exports.APP_HOME = APP_HOME;
+module.exports.checkSecondFactor = checkSecondFactor;

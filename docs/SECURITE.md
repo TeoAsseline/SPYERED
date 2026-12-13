@@ -51,6 +51,17 @@ Référence commune : `../STANDARDS.md` (NIST SP 800-63B-4, OWASP ASVS 5).
 - Liens et QR codes construits depuis `BASE_URL`, jamais depuis l'en-tête `Host`.
 - En production, l'app refuse de démarrer sans `BASE_URL` en https, `SESSION_SECRET` solide et `TOTP_ENC_KEY` valide.
 
+## Espace admin
+
+- Trois conditions : `is_admin`, 2FA active (non désactivable par un admin), puis déverrouillage par un code frais.
+- Cookie séparé `spyered.admin` (`path=/admin`, `HttpOnly`, `SameSite=Strict`, 12 h), jeton haché en base et lié à
+  `session_version` : changer de mot de passe ou de 2FA referme l'admin.
+- Déverrouillage freiné comme la connexion (table `rate_limits`, portée `admin`) ; échecs journalisés.
+- Un compte non admin reçoit une 404 sur `/admin` et son API : l'espace ne s'annonce pas.
+- Journal `admin_audit` (IP hachée avec le secret de session) pour chaque action.
+- Clé Gemini : chiffrée en base, jamais renvoyée au navigateur (4 derniers caractères seulement), retirée des
+  messages d'erreur de Google. Quotas par compte et global pour borner le coût.
+
 ## Volontairement accepté
 
 - **Adresse non confirmée** : un compte peut se connecter et rejoindre une partie avant de confirmer

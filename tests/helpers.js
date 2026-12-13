@@ -39,6 +39,7 @@ async function startServer(extraEnv = {}, dir = null) {
     TOTP_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
     SMTP_HOST: '',
     PWNED_CHECK: 'false',
+    SECURITY_NPM_AUDIT: 'false',
     EMAIL_DNS_CHECK: 'false',
     TURNSTILE_SITE_KEY: '',
     AUTH_LIMIT_PER_10MIN: '1000',

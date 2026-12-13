@@ -68,6 +68,7 @@
 
     $('#avatar').textContent = [...user.displayName][0].toUpperCase();
     $('#unverified').hidden = user.emailVerified;
+    $('#tab-admin').hidden = !user.isAdmin;
 
     const welcome = params.has('bienvenue') ? 'Bienvenue à l’Agence. Ton dossier est ouvert. ' : '';
     typewrite($('#spy-text'), greeting(user.displayName) + welcome + TIPS[Math.floor(Math.random() * TIPS.length)]);

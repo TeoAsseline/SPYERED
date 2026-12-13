@@ -9,7 +9,7 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 2 (vitrine et app)**. Socle, authentification, site vitrine, QG de l'app, sons et PWA sont en place.
+> État : **étape 3 (admin)**. Socle, authentification, vitrine, QG de l'app, sons, PWA et espace « Directeur de l'Agence » sont en place.
 > L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack
@@ -43,6 +43,8 @@ npm run dev               # http://localhost:7800, rechargement automatique
 | `AUTH_LIMIT_PER_10MIN` | non | Inscriptions et envois de liens par IP toutes les 10 minutes | `20` |
 | `PWNED_CHECK` | non | `false` coupe la vérification des mots de passe ayant fuité (tests hors ligne) | `true` |
 | `EMAIL_DNS_CHECK` | non | `false` coupe la vérification MX des adresses (tests hors ligne) | `true` |
+| `GEMINI_API_KEY` | non | Clé Gemini ; se saisit plutôt dans l'admin (chiffrée en base). Si définie ici, elle est prioritaire | — |
+| `SECURITY_NPM_AUDIT` | non | `false` : `/admin/securite` ne lance pas `npm audit` (tests hors ligne) | `true` |
 
 ## Scripts npm
 

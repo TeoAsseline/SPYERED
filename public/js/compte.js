@@ -198,6 +198,9 @@
     if (params.has('bienvenue')) toast('Adresse confirmée. Bienvenue à l’Agence !', 'ok');
     if (params.has('adresse')) toast('Nouvelle adresse confirmée.', 'ok');
     if (params.has('motdepasse') || !r.data.user.hasPassword) $('#securite').scrollIntoView();
-    if (params.has('admin2fa')) $('#securite').scrollIntoView();
+    if (params.has('admin2fa') || params.has('admin')) {
+      showAlert($('#msg'), 'Espace admin : active d’abord la double authentification ci-dessous.', 'error');
+      $('#securite').scrollIntoView();
+    }
   })();
 })();

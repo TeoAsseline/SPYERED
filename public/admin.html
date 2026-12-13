@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Directeur de l'Agence — SPYERED</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#09090B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/spyered.css">
+</head>
+<body class="admin">
+  <header class="admin-bar">
+    <a class="brand" href="/admin"><img src="/img/logo.svg" alt="" width="36" height="36"><span class="brand__name">SPYE<span>RED</span></span></a>
+    <span class="classified classified--red admin-bar__title">Directeur de l'Agence</span>
+    <nav class="admin-nav" aria-label="Espace admin">
+      <a href="/admin" data-nav="agence">Agence</a>
+      <a href="/admin/stats" data-nav="stats">Statistiques</a>
+      <a href="/admin/securite" data-nav="securite">Sécurité</a>
+      <a href="/app">Retour à l'app</a>
+      <button class="btn btn--ghost btn--sm" type="button" id="lock-btn" hidden>Verrouiller</button>
+    </nav>
+  </header>
+
+  <main class="admin-main">
+    <div class="alert" id="msg" hidden role="alert"></div>
+
+    <!-- Déverrouillage -->
+    <section class="dossier narrow" id="lock" hidden>
+      <div class="dossier__head"><span class="classified classified--red">Accès restreint</span><span class="stamp">Top secret</span></div>
+      <h1>Identification</h1>
+      <p class="muted">Saisis un code de ton application d'authentification (ou un code de secours) pour ouvrir l'espace admin pendant 12 heures.</p>
+      <form class="form" id="unlock-form" novalidate>
+        <div class="field">
+          <label for="unlock-code">Code</label>
+          <input class="input mono" id="unlock-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required>
+        </div>
+        <button class="btn btn--primary" type="submit">Déverrouiller</button>
+      </form>
+    </section>
+
+    <!-- ═══ Agence ═══ -->
+    <section id="view-agence" hidden>
+      <div class="admin-tabs" role="tablist">
+        <button class="admin-tab" type="button" role="tab" data-tab="agents">Agents</button>
+        <button class="admin-tab" type="button" role="tab" data-tab="operations">Opérations</button>
+        <button class="admin-tab" type="button" role="tab" data-tab="jeux">Jeux</button>
+        <button class="admin-tab" type="button" role="tab" data-tab="mots">Mots pièges</button>
+        <button class="admin-tab" type="button" role="tab" data-tab="ia">IA</button>
+        <button class="admin-tab" type="button" role="tab" data-tab="journal">Journal</button>
+      </div>
+
+      <!-- Agents -->
+      <div class="admin-panel" data-panel="agents" hidden>
+        <div class="admin-toolbar">
+          <input class="input" type="search" id="user-q" placeholder="Pseudo, prénom ou e-mail" aria-label="Rechercher un agent">
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Agent</th><th>Statut</th><th>Parties</th><th>Vu</th><th></th></tr></thead>
+            <tbody id="users"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Opérations -->
+      <div class="admin-panel" data-panel="operations" hidden>
+        <div class="admin-toolbar">
+          <select class="select" id="session-status" aria-label="Filtrer les parties">
+            <option value="live">En cours et en préparation</option>
+            <option value="finished">Terminées</option>
+            <option value="cancelled">Annulées</option>
+            <option value="">Toutes</option>
+          </select>
+          <button class="btn btn--sm" type="button" id="session-refresh">Actualiser</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Code</th><th>Jeu</th><th>Hôte</th><th>Joueurs</th><th>État</th><th>Créée</th><th></th></tr></thead>
+            <tbody id="sessions"></tbody>
+          </table>
+        </div>
+        <p class="form__hint">La vue en direct d'une partie (graphe des cibles, éliminations) arrivera avec le moteur temps réel.</p>
+      </div>
+
+      <!-- Jeux -->
+      <div class="admin-panel" data-panel="jeux" hidden>
+        <div class="chips" id="game-picker"></div>
+        <form class="dossier form" id="game-form" novalidate></form>
+        <div id="game-extras"></div>
+      </div>
+
+      <!-- Mots pièges -->
+      <div class="admin-panel" data-panel="mots" hidden>
+        <div class="admin-grid">
+          <section class="dossier">
+            <h2>Ajouter des mots</h2>
+            <form class="form" id="word-form" novalidate>
+              <div class="field">
+                <label for="word-list">Un mot ou une expression par ligne</label>
+                <textarea class="textarea" id="word-list" name="words" rows="5" placeholder="franchement&#10;parapluie"></textarea>
+              </div>
+              <div class="field">
+                <label for="word-diff">Difficulté</label>
+                <select class="select" id="word-diff" name="difficulty">
+                  <option value="1">1 — facile à placer</option>
+                  <option value="2" selected>2 — moyen</option>
+                  <option value="3">3 — insolite</option>
+                </select>
+              </div>
+              <div class="row">
+                <button class="btn" type="button" id="word-ai">Suggestions de Spy (IA)</button>
+                <button class="btn btn--primary" type="submit">Ajouter</button>
+              </div>
+            </form>
+          </section>
+          <section class="dossier">
+            <h2>Banque de mots <span class="badge" id="word-count">—</span></h2>
+            <input class="input" type="search" id="word-q" placeholder="Rechercher" aria-label="Rechercher un mot">
+            <ul class="word-list" id="words"></ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- IA -->
+      <div class="admin-panel" data-panel="ia" hidden>
+        <div class="admin-grid">
+          <section class="dossier">
+            <h2>Clé API Gemini <span class="badge" id="ai-key-state">—</span></h2>
+            <form class="form" id="ai-key-form" novalidate>
+              <div class="field">
+                <label for="ai-key">Nouvelle clé</label>
+                <input class="input mono" id="ai-key" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
+                <p class="form__hint">Testée auprès de Google puis chiffrée en base. Elle ne s'affiche plus jamais en entier.</p>
+              </div>
+              <div class="row">
+                <button class="btn" type="button" id="ai-key-delete">Supprimer la clé</button>
+                <button class="btn btn--primary" type="submit">Tester et enregistrer</button>
+              </div>
+            </form>
+          </section>
+          <section class="dossier">
+            <h2>Réglages</h2>
+            <form class="form" id="ai-settings-form" novalidate>
+              <label class="switch">Génération activée pour les joueurs <input type="checkbox" name="enabled" id="ai-enabled"></label>
+              <div class="field">
+                <label for="ai-model">Modèle par défaut</label>
+                <div class="input-row">
+                  <input class="input mono" id="ai-model" name="model" list="ai-models" spellcheck="false">
+                  <button class="btn btn--sm" type="button" id="ai-models-btn">Lister</button>
+                </div>
+                <datalist id="ai-models"></datalist>
+              </div>
+              <div class="field">
+                <label for="ai-user-limit">Générations par compte et par jour</label>
+                <input class="input" id="ai-user-limit" name="userDailyLimit" type="number" min="0" max="1000">
+              </div>
+              <div class="field">
+                <label for="ai-global-limit">Générations par jour pour toute l'app</label>
+                <input class="input" id="ai-global-limit" name="globalDailyLimit" type="number" min="0" max="100000">
+              </div>
+              <button class="btn btn--primary" type="submit">Enregistrer</button>
+            </form>
+          </section>
+        </div>
+        <section class="dossier section">
+          <h2>Consommation (30 jours) <span class="badge" id="ai-today">—</span></h2>
+          <div id="ai-usage"></div>
+        </section>
+        <section class="section">
+          <h2>Prompts système</h2>
+          <div id="prompts" class="stack"></div>
+        </section>
+      </div>
+
+      <!-- Journal -->
+      <div class="admin-panel" data-panel="journal" hidden>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Date</th><th>Admin</th><th>Action</th><th>Cible</th></tr></thead>
+            <tbody id="audit"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Statistiques ═══ -->
+    <section id="view-stats" hidden>
+      <div class="kpis" id="kpis"></div>
+      <div class="admin-grid">
+        <section class="dossier"><h2>Requêtes (48 h)</h2><div id="chart-traffic" class="chart"></div></section>
+        <section class="dossier"><h2>Visiteurs uniques (30 jours)</h2><div id="chart-visitors" class="chart"></div></section>
+      </div>
+      <div class="admin-grid">
+        <section class="dossier"><h2>Parties par jeu (30 jours)</h2><div id="stats-games"></div></section>
+        <section class="dossier"><h2>Système</h2><dl id="stats-system"></dl></section>
+      </div>
+      <div class="admin-grid">
+        <section class="dossier"><h2>Routes les plus appelées (7 j)</h2><div id="stats-top"></div></section>
+        <section class="dossier"><h2>Routes les plus lentes (7 j)</h2><div id="stats-slow"></div></section>
+      </div>
+    </section>
+
+    <!-- ═══ Sécurité ═══ -->
+    <section id="view-securite" hidden>
+      <div class="admin-toolbar">
+        <p class="muted" id="sec-at">—</p>
+        <button class="btn btn--primary btn--sm" type="button" id="sec-run">Relancer les vérifications</button>
+      </div>
+      <div id="checks" class="stack"></div>
+    </section>
+  </main>
+
+  <!-- Fenêtre d'édition (pouvoir, quête) et de confirmation -->
+  <dialog class="modal" id="modal">
+    <form class="form" id="modal-form" method="dialog" novalidate>
+      <h2 id="modal-title"></h2>
+      <div id="modal-body" class="stack"></div>
+      <div class="alert alert--error" id="modal-error" hidden></div>
+      <div class="row">
+        <button class="btn" type="button" id="modal-cancel">Annuler</button>
+        <button class="btn btn--primary" type="submit" id="modal-ok">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

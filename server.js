@@ -50,6 +50,8 @@ const { rateLimit } = require('./lib/rate-limit');
 const { loadUser, requireLogin, sameOrigin } = require('./middleware/auth');
 const users = require('./db/users');
 const authRouter = require('./routes/auth');
+const stats = require('./lib/stats');
+const security = require('./lib/security-check');
 
 // ── Application ──────────────────────────────────────────────────
 const app = express();
@@ -57,6 +59,9 @@ app.set('trust proxy', 1);           // derrière le reverse proxy Apache du VPS
 app.disable('x-powered-by');
 
 app.use(securityHeaders({ prod: PROD, extraScriptSrc: TURNSTILE_ENABLED ? 'https://challenges.cloudflare.com' : '' }));
+
+// Mesure du trafic (compteurs en mémoire, sans cookie) : avant tout le reste pour tout compter.
+app.use(stats.middleware);
 
 // Compression des réponses texte. COMPRESSION=false si Apache compresse déjà (mod_deflate).
 if (process.env.COMPRESSION !== 'false') app.use(compression());
@@ -156,6 +161,11 @@ app.use(rateLimit({ windowMs: 60_000, max: 600 }));
 app.use('/api/auth', authRouter);
 app.use('/api/account', require('./routes/account'));
 
+// ── Directeur de l'Agence (admin) ────────────────────────────────
+app.use('/admin', require('./routes/admin').createAdminRouter({
+  renderPage, port: PORT, host: HOST, trustProxy: app.get('trust proxy'),
+}));
+
 // ── Liens reçus par e-mail ───────────────────────────────────────
 // Le GET n'affiche qu'une page (bouton « Continuer » ou nouveau mot de passe) ; seul le POST consomme.
 const linkLimiter = rateLimit({ windowMs: 10 * 60_000, max: 30 });
@@ -189,6 +199,8 @@ function purge() {
 }
 purge();
 setInterval(purge, 60 * 60_000).unref();
+stats.start();
+security.startDepsWatch();
 
 // ── Démarrage ────────────────────────────────────────────────────
 const server = http.createServer(app);
@@ -206,6 +218,7 @@ function shutdown(signal) {
   const force = setTimeout(() => process.exit(1), 10_000);
   force.unref();
   server.close(() => {
+    try { stats.flush(); } catch (_) { /* rien à écrire */ }
     try { db.close(); } catch (_) { /* déjà fermée */ }
     process.exit(0);
   });

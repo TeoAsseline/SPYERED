@@ -57,6 +57,7 @@ function seed(db) {
   db.transaction(() => {
     for (const g of GAME_TYPES) insert.run(g.code, g.name, g.min, g.max, now);
   })();
+  require('./catalog').seedCatalog(db);
 }
 
 /** Ouvre (ou crée) la base, applique les réglages des standards, les migrations et les données de départ. */
