@@ -69,3 +69,29 @@ self.addEventListener('fetch', event => {
     );
   }
 });
+
+// ── Notifications push (app fermée ou téléphone en poche) ─────────
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_) { data = { title: 'SPYERED', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'SPYERED', {
+    body: data.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/favicon-32.png',
+    tag: data.tag,
+    vibrate: [120, 60, 120],
+    data: { url: typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/app' },
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/app';
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) {
+      if (new URL(w.url).origin === self.location.origin) { await w.focus(); return w.navigate(url); }
+    }
+    return self.clients.openWindow(url);
+  })());
+});

@@ -52,7 +52,7 @@ test('les migrations sont idempotentes : une réouverture n\'applique rien', () 
   const dir = tempDir();
   const file = path.join(dir, 'test.db');
   const first = database.open(file);
-  assert.deepEqual(first.applied, ['001_schema.sql', '002_admin.sql']);
+  assert.deepEqual(first.applied, ['001_schema.sql', '002_admin.sql', '003_sessions.sql']);
   first.db.close();
 
   const second = database.open(file);

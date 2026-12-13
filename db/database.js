@@ -20,6 +20,23 @@ function resolveDbPath(p) {
 }
 
 /** Applique les migrations manquantes ; renvoie la liste de celles appliquées. */
+/**
+ * Colonnes ajoutées après coup : SQLite n'a pas de « ADD COLUMN IF NOT EXISTS ». Chaque entrée est
+ * ajoutée seulement si elle manque : rejouable sans risque. Additif uniquement (jamais de suppression).
+ */
+const COLUMNS = [
+  // Étape 4 : état propre à chaque jeu, tenu par son module (données serveur, jamais envoyées telles quelles).
+  ['game_sessions', 'state_json', "TEXT NOT NULL DEFAULT '{}'"],
+  ['session_players', 'state_json', "TEXT NOT NULL DEFAULT '{}'"],
+];
+
+function ensureColumns(db) {
+  for (const [table, column, type] of COLUMNS) {
+    const exists = db.prepare('SELECT 1 FROM pragma_table_info(?) WHERE name = ?').get(table, column);
+    if (!exists) db.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + column + ' ' + type);
+  }
+}
+
 function migrate(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
     version    TEXT    PRIMARY KEY,
@@ -38,6 +55,7 @@ function migrate(db) {
     })();
     applied.push(file);
   }
+  ensureColumns(db);
   return applied;
 }
 

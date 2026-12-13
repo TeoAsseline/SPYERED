@@ -52,6 +52,9 @@ const users = require('./db/users');
 const authRouter = require('./routes/auth');
 const stats = require('./lib/stats');
 const security = require('./lib/security-check');
+const realtime = require('./game/realtime');
+const { engine } = require('./game/engine');
+const sessionRoutes = require('./routes/sessions');
 
 // ── Application ──────────────────────────────────────────────────
 const app = express();
@@ -102,7 +105,8 @@ app.get(['/health', '/api/health'], (req, res) => {
     && !req.headers['x-forwarded-for'];
   res.setHeader('Cache-Control', 'no-store');
   if (!local) return res.json({ ok: true });
-  res.json({ ok: true, uptime: Math.round(process.uptime()), commit: COMMIT, activeSessions: 0 });
+  const live = db.prepare("SELECT COUNT(*) AS n FROM game_sessions WHERE status IN ('lobby', 'running', 'paused')").get().n;
+  res.json({ ok: true, uptime: Math.round(process.uptime()), commit: COMMIT, activeSessions: live, ...realtime.liveStats() });
 });
 
 // ── Fichiers statiques (avant les sessions : un fichier n'a pas besoin de session) ──
@@ -160,6 +164,10 @@ app.use(rateLimit({ windowMs: 60_000, max: 600 }));
 // ── API ──────────────────────────────────────────────────────────
 app.use('/api/auth', authRouter);
 app.use('/api/account', require('./routes/account'));
+app.use('/api/sessions', sessionRoutes.sessions);
+app.use('/api/notifications', sessionRoutes.notifications);
+app.use('/api/push', sessionRoutes.push);
+app.use('/api/games', sessionRoutes.games);
 
 // ── Directeur de l'Agence (admin) ────────────────────────────────
 app.use('/admin', require('./routes/admin').createAdminRouter({
@@ -177,6 +185,7 @@ app.get('/', page('index.html'));
 app.get('/connexion', page('connexion.html'));
 app.get('/compte', requireLogin, page('compte.html'));
 app.get('/app', requireLogin, page('app.html'));
+app.get('/partie/:code', requireLogin, page('partie.html'));
 app.get('/hors-ligne', page('hors-ligne.html'));
 
 // ── 404 / erreurs ────────────────────────────────────────────────
@@ -204,6 +213,8 @@ security.startDepsWatch();
 
 // ── Démarrage ────────────────────────────────────────────────────
 const server = http.createServer(app);
+realtime.attach(server, { sessionMiddleware, allowedOrigins: [new URL(BASE_URL).origin], prod: PROD });
+engine.startTicker();
 server.listen(PORT, HOST, () => {
   console.log('\n  🐈‍⬛  SPYERED en écoute sur http://' + HOST + ':' + PORT + '  (' + (PROD ? 'production' : 'développement') + ')');
   console.log('      URL publique : ' + BASE_URL + '  ·  version ' + ASSET_VERSION + '\n');

@@ -75,6 +75,22 @@ docs/                  documentation
   et global, un prompt système par usage (JSON imposé), bouton « Essayer ». Chaque appel est journalisé dans
   `ai_generations`.
 
+## Moteur de parties (étape 4)
+
+- **La base fait foi** : partie, joueurs, état de chaque jeu (`state_json`) et journal (`session_events`) sont en
+  SQLite. Un redémarrage du serveur ne perd rien : les téléphones se reconnectent et redemandent leur vue.
+- **Les actions passent par l'API REST** (`/api/sessions/:code/…`) : contrôle d'origine, limiteur, transaction.
+  Le socket ne fait que **pousser** : à chaque changement, `game/realtime.js` recalcule la vue de chaque compte
+  qui regarde la partie (`engine.stateFor`) et la lui envoie. Personne ne reçoit l'état brut.
+- **Modules de jeu** (`game/modules/<code>.js`, étapes 5 à 7) : `validateStart`, `start`, `viewFor`, `actions`,
+  `tick` (toutes les 5 s), `onLeave`. Sans module, un jeu a déjà son salon, mais ne se lance pas.
+- Code de partie : 6 caractères sans 0/O/1/I/L (se dicte à voix haute). Lien `/partie/<CODE>` partageable.
+- Rôles : à Foulard Rouge, l'hôte est le Directeur (il ne joue pas) ; ailleurs il joue. Une adresse non
+  confirmée peut rejoindre ; créer exige une adresse confirmée. Au plus 3 parties ouvertes par hôte.
+- **Notifications** : `engine.notify` → ligne `notifications` (le drapeau `is_fake` y reste, jamais envoyé) →
+  socket si l'app est ouverte et visible (toast, son, vibration), sinon Web Push. Clés VAPID générées une fois,
+  privée chiffrée. Le QG affiche les transmissions et propose d'activer le push sur l'appareil.
+
 ## Modèle de données
 
 Schéma complet : `db/migrations/001_schema.sql` (validé par Téo le 2026-12-12).
@@ -106,7 +122,7 @@ Relations principales :
 | 1 | Authentification (argon2id, vérification d'email, magic link, 2FA, limites) | ✅ |
 | 2 | Site vitrine, coquille de l'app, sons, PWA | ✅ |
 | 3 | Admin « Directeur de l'Agence » : comptes, stats, sécurité, Gemini, configuration des jeux | ✅ |
-| 4 | Moteur de sessions commun : salons, socket.io, reprise, notifications et Web Push | à faire |
+| 4 | Moteur de sessions commun : salons, socket.io, reprise, notifications et Web Push | ✅ |
 | 5 | Jeu 1 : Protocole Foulard Rouge | à faire |
 | 6 | Jeu 2 : Alibi | à faire |
 | 7 | Jeu 3 : Opération Dossier Croisé | à faire |

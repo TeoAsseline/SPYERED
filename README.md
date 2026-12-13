@@ -9,12 +9,12 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 3 (admin)**. Socle, authentification, vitrine, QG de l'app, sons, PWA et espace « Directeur de l'Agence » sont en place.
+> État : **étape 4 (moteur de parties)**. Socle, authentification, vitrine, QG, sons, PWA, admin « Directeur de l'Agence », salons temps réel, notifications et Web Push sont en place. Les jeux eux-mêmes arrivent aux étapes 5 à 8.
 > L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack
 
-Node.js 20+ · Express 4 · SQLite (better-sqlite3) · HTML/CSS/JS vanilla, sans build ni CDN.
+Node.js 20+ · Express 4 · SQLite (better-sqlite3) · socket.io · Web Push (web-push) · HTML/CSS/JS vanilla, sans build ni CDN.
 Les mêmes choix que les autres apps de Téo (MenQuizz en particulier).
 
 ## Lancer en local
@@ -45,6 +45,9 @@ npm run dev               # http://localhost:7800, rechargement automatique
 | `EMAIL_DNS_CHECK` | non | `false` coupe la vérification MX des adresses (tests hors ligne) | `true` |
 | `GEMINI_API_KEY` | non | Clé Gemini ; se saisit plutôt dans l'admin (chiffrée en base). Si définie ici, elle est prioritaire | — |
 | `SECURITY_NPM_AUDIT` | non | `false` : `/admin/securite` ne lance pas `npm audit` (tests hors ligne) | `true` |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | non | Clés Web Push. Absentes : générées au premier démarrage et gardées en base (privée chiffrée avec `TOTP_ENC_KEY`) | — |
+| `VAPID_SUBJECT` | non | Contact annoncé aux services push (`mailto:` ou URL du site) | `https://spyered.teoasseline.fr` |
+| `PUSH_SEND` | non | `false` : aucune notification push n'est envoyée (tests) | `true` |
 
 ## Scripts npm
 
@@ -61,6 +64,9 @@ npm run dev               # http://localhost:7800, rechargement automatique
 
 Le déploiement automatique (GitHub Actions puis `deploy.sh` sur le VPS) sera mis en place à l'étape 10.
 La base de production (`data/`) n'est jamais versionnée ; elle sera sauvegardée avant chaque déploiement.
+
+Le temps réel passe par WebSocket : le reverse proxy Apache doit relayer `/socket.io/` en `ws://`
+(`mod_proxy_wstunnel`, règle `RewriteCond %{HTTP:Upgrade} websocket`), comme pour MenQuizz.
 
 ## Documentation
 

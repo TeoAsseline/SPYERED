@@ -14,6 +14,7 @@
 <body class="app">
   <header class="app-header">
     <a class="brand" href="/app"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+    <a class="notif-bell" href="#inbox" aria-label="Transmissions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="notif-count" id="notif-count" hidden>0</span></a>
     <a class="avatar" href="/compte" id="avatar" aria-label="Mon dossier d'agent">?</a>
   </header>
 
@@ -34,47 +35,63 @@
 
     <!-- Rejoindre une partie -->
     <section class="dossier">
-      <div class="dossier__head">
-        <span class="classified classified--red">Rejoindre une opération</span>
-        <span class="badge badge--new">Bientôt</span>
-      </div>
+      <div class="dossier__head"><span class="classified classified--red">Rejoindre une opération</span></div>
       <form class="join" id="join" novalidate>
         <label class="sr-only" for="join-code">Code de la partie</label>
-        <input class="input" id="join-code" name="code" maxlength="6" autocomplete="off" autocapitalize="characters"
-               spellcheck="false" placeholder="CODE" disabled>
-        <button class="btn btn--primary" type="submit" disabled>Entrer</button>
+        <input class="input" id="join-code" name="code" maxlength="7" autocomplete="off" autocapitalize="characters"
+               spellcheck="false" placeholder="CODE" required>
+        <button class="btn btn--primary" type="submit">Entrer</button>
       </form>
-      <p class="form__hint">Les parties ouvriront avec les premiers jeux. L'hôte te donnera un code à six caractères.</p>
+      <p class="form__hint">L'hôte te donne un code à six caractères, ou un lien.</p>
+    </section>
+
+    <!-- Mes opérations ouvertes -->
+    <section id="mine" hidden>
+      <p class="classified">Mes opérations en cours</p>
+      <ul class="ops" id="mine-list"></ul>
     </section>
 
     <!-- Les opérations -->
     <section>
       <p class="classified">Lancer une opération</p>
-      <div class="game-grid">
-        <a class="game-card" aria-disabled="true" data-game="foulard">
-          <span class="badge badge--new">Bientôt</span>
+      <div class="game-grid" id="games">
+        <a class="game-card" href="#" data-game="foulard">
+          <span class="badge badge--new" hidden>Bientôt</span>
           <h3>Protocole Foulard Rouge</h3>
           <p>Chasse en boucle · 3 joueurs et plus · tu es le Directeur</p>
           <span class="game-card__code">01</span>
         </a>
-        <a class="game-card" aria-disabled="true" data-game="alibi">
-          <span class="badge badge--new">Bientôt</span>
+        <a class="game-card" href="#" data-game="alibi">
+          <span class="badge badge--new" hidden>Bientôt</span>
           <h3>Alibi</h3>
           <p>Interrogatoires en duos · 6 joueurs et plus</p>
           <span class="game-card__code">02</span>
         </a>
-        <a class="game-card" aria-disabled="true" data-game="dossier">
-          <span class="badge badge--new">Bientôt</span>
+        <a class="game-card" href="#" data-game="dossier">
+          <span class="badge badge--new" hidden>Bientôt</span>
           <h3>Opération Dossier Croisé</h3>
           <p>Déduction, pouvoirs et quêtes · 4 à 8 joueurs</p>
           <span class="game-card__code">03</span>
         </a>
-        <a class="game-card" aria-disabled="true" data-game="solo">
+        <a class="game-card" href="#" aria-disabled="true" data-game="solo">
           <span class="badge badge--new">Bientôt</span>
           <h3>Dossier Croisé — Solo</h3>
           <p>Six suspects, un compte à rebours, trois erreurs</p>
           <span class="game-card__code">S</span>
         </a>
+      </div>
+    </section>
+
+    <!-- Transmissions (notifications) -->
+    <section class="dossier" id="inbox">
+      <div class="dossier__head">
+        <span class="classified classified--red">Transmissions</span>
+        <button class="linkbtn" type="button" id="inbox-read" hidden>Tout marquer lu</button>
+      </div>
+      <ul class="inbox" id="inbox-list"><li class="empty">Aucune transmission pour l'instant.</li></ul>
+      <div class="push-box" id="push-box" hidden>
+        <p class="muted" id="push-text">Reçois les indices et les alertes même téléphone en poche.</p>
+        <button class="btn" type="button" id="push-btn">Activer les notifications</button>
       </div>
     </section>
 
@@ -85,6 +102,23 @@
       <button class="btn btn--primary" type="button" id="install-btn">Installer</button>
     </section>
   </main>
+
+  <dialog class="modal" id="create">
+    <form class="form" id="create-form" novalidate>
+      <h2 id="create-title">Nouvelle opération</h2>
+      <p class="muted" id="create-desc"></p>
+      <div class="field">
+        <label for="create-name">Nom de l'opération (facultatif)</label>
+        <input class="input" id="create-name" name="title" maxlength="60" placeholder="Soirée chez Léa">
+      </div>
+      <p class="form__hint" id="create-note" hidden>Ce jeu arrive bientôt : tu peux déjà ouvrir le salon et réunir les agents, le lancement viendra avec son module.</p>
+      <div class="alert" id="create-msg" hidden role="alert"></div>
+      <div class="row">
+        <button class="btn" type="button" id="create-cancel">Retour</button>
+        <button class="btn btn--primary" type="submit">Ouvrir le salon</button>
+      </div>
+    </form>
+  </dialog>
 
   <nav class="tabbar" aria-label="Navigation de l'app">
     <a href="/app" aria-current="page">
@@ -101,8 +135,10 @@
     </a>
   </nav>
 
+  <script src="/socket.io/socket.io.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/sound.js"></script>
+  <script src="/js/live.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

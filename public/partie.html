@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Opération — SPYERED</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#09090B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/spyered.css">
+</head>
+<body class="app">
+  <header class="app-header">
+    <a class="brand" href="/app"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+    <span class="live-dot" id="live-dot" title="Liaison avec l'Agence" aria-label="Hors ligne"></span>
+  </header>
+
+  <main class="app-main">
+    <div class="alert" id="msg" hidden role="alert"></div>
+
+    <!-- Chargement -->
+    <p class="muted center" id="loading">Liaison avec l'Agence…</p>
+
+    <!-- Aperçu pour qui n'est pas encore dans la partie -->
+    <section class="dossier" id="preview" hidden>
+      <div class="dossier__head"><span class="classified classified--red" data-bind="gameName"></span><span class="badge" data-bind="statusLabel"></span></div>
+      <h1 data-bind="title"></h1>
+      <p class="muted"><span data-bind="playerCount"></span> agent(s) dans le salon · <span data-bind="bounds"></span></p>
+      <button class="btn btn--primary" type="button" id="join-btn">Rejoindre l'opération</button>
+    </section>
+
+    <!-- Salon -->
+    <section id="lobby" hidden class="stack">
+      <div class="dossier lobby-code">
+        <div class="dossier__head"><span class="classified classified--red" data-bind="gameName"></span><span class="badge badge--new">Salon</span></div>
+        <h1 data-bind="title"></h1>
+        <p class="classified">Code de l'opération</p>
+        <p class="lobby-code__value mono" data-bind="code"></p>
+        <div class="row">
+          <button class="btn" type="button" id="share-btn">Inviter</button>
+        </div>
+        <p class="form__hint" id="director-note" hidden>Tu es le Directeur de l'Agence : tu ne joues pas, tu vois tout et tu peux vendre des indices, vrais ou faux.</p>
+      </div>
+
+      <div class="dossier">
+        <h2>Agents <span class="badge" data-bind="countLabel"></span></h2>
+        <ul class="players" id="players"></ul>
+        <p class="form__hint" id="lobby-hint"></p>
+      </div>
+
+      <div class="row" id="host-actions" hidden>
+        <button class="btn" type="button" id="cancel-btn">Annuler l'opération</button>
+        <button class="btn btn--primary" type="button" id="start-btn">Lancer l'opération</button>
+      </div>
+      <div class="row" id="player-actions" hidden>
+        <button class="btn" type="button" id="leave-btn">Quitter le salon</button>
+      </div>
+    </section>
+
+    <!-- Partie en cours : chaque module de jeu remplit #game -->
+    <section id="running" hidden class="stack">
+      <div class="dossier">
+        <div class="dossier__head"><span class="classified classified--red" data-bind="gameName"></span><span class="stamp stamp--slam">Opération en cours</span></div>
+        <h1 data-bind="title"></h1>
+        <p class="muted" id="running-info"></p>
+      </div>
+      <div id="game"></div>
+      <div class="row" id="running-host-actions" hidden>
+        <button class="btn" type="button" id="cancel-running-btn">Annuler l'opération</button>
+      </div>
+    </section>
+
+    <!-- Fin -->
+    <section class="dossier center" id="ended" hidden>
+      <span class="stamp stamp--big" id="ended-stamp"></span>
+      <h1 data-bind="title"></h1>
+      <p class="muted" id="ended-text"></p>
+      <ol class="players" id="ranking"></ol>
+      <a class="btn btn--primary" href="/app">Retour au QG</a>
+    </section>
+  </main>
+
+  <dialog class="modal" id="confirm">
+    <form class="form" method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="row">
+        <button class="btn" value="non">Retour</button>
+        <button class="btn btn--danger" value="oui" id="confirm-ok">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/live.js"></script>
+  <script src="/js/partie.js"></script>
+</body>
+</html>

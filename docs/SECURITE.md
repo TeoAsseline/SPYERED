@@ -62,6 +62,18 @@ Référence commune : `../STANDARDS.md` (NIST SP 800-63B-4, OWASP ASVS 5).
 - Clé Gemini : chiffrée en base, jamais renvoyée au navigateur (4 derniers caractères seulement), retirée des
   messages d'erreur de Google. Quotas par compte et global pour borner le coût.
 
+## Parties et temps réel
+
+- Socket.io : connexion refusée sans session valide ou depuis une origine étrangère (`allowRequest`), session
+  revérifiée à chaque événement (mot de passe changé = socket raccroché), 40 événements / 10 s, 12 sockets par compte,
+  messages de 8 Ko au plus. Suivre une partie exige d'en être membre.
+- Le socket ne reçoit aucune action : tout passe par l'API (contrôle d'origine CSRF, limiteurs, validation).
+- Vues calculées par joueur : un non-membre ne voit ni la liste ni l'état ; un module ne renvoie que ce que le
+  joueur a le droit de voir (cible, mot piège, faux indice jamais marqués comme tels).
+- Noms d'action vérifiés avec `hasOwnProperty` (pas de `constructor` ou de `__proto__` appelable).
+- Web Push : abonnement validé (HTTPS, clés au bon format), 10 appareils par compte, abonnements morts supprimés
+  (404/410). Contenu chiffré de bout en bout par le protocole ; seuls le titre et le texte sont envoyés.
+
 ## Volontairement accepté
 
 - **Adresse non confirmée** : un compte peut se connecter et rejoindre une partie avant de confirmer

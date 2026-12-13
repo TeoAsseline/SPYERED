@@ -26,6 +26,8 @@ const gemini = require('../lib/gemini');
 const stats = require('../lib/stats');
 const security = require('../lib/security-check');
 const { checkSecondFactor } = require('./auth');
+const { engine, EngineError } = require('../game/engine');
+const realtime = require('../game/realtime');
 
 const COOKIE = 'spyered.admin';
 const ADMIN_TTL_MS = 12 * 3600_000;
@@ -56,7 +58,6 @@ const Q = {
     WHERE (@status = '' OR s.status = @status OR (@status = 'live' AND s.status IN ('lobby', 'running', 'paused')))
     ORDER BY s.id DESC LIMIT 200`),
   sessionById: db.prepare('SELECT * FROM game_sessions WHERE id = ?'),
-  cancelSession: db.prepare(`UPDATE game_sessions SET status = 'cancelled', ended_at = ? WHERE id = ? AND status IN ('lobby', 'running', 'paused')`),
   games: db.prepare('SELECT * FROM game_types ORDER BY rowid'),
   gameByCode: db.prepare('SELECT * FROM game_types WHERE code = ?'),
   saveGame: db.prepare('UPDATE game_types SET enabled = ?, min_players = ?, max_players = ?, config_json = ?, updated_at = ? WHERE code = ?'),
@@ -239,11 +240,8 @@ function createAdminRouter({ renderPage, port, host, trustProxy }) {
     const user = targetUser(req, res); if (!user) return;
     const disabled = bool(req.body.disabled);
     Q.setDisabled.run(disabled ? Date.now() : null, user.id);
-    // Ses parties en préparation ou en cours sont annulées (le moteur temps réel suivra à l'étape 4).
-    if (disabled) {
-      db.prepare(`UPDATE game_sessions SET status = 'cancelled', ended_at = ? WHERE host_user_id = ? AND status IN ('lobby', 'running', 'paused')`)
-        .run(Date.now(), user.id);
-    }
+    // Ses parties en préparation ou en cours sont annulées, joueurs prévenus.
+    if (disabled) engine.cancelHostedBy(user.id);
     audit(req, disabled ? 'compte.suspendre' : 'compte.reactiver', user.username);
     res.json({ ok: true });
   });
@@ -269,6 +267,7 @@ function createAdminRouter({ renderPage, port, host, trustProxy }) {
     if (String((req.body && req.body.confirm) || '') !== user.username) {
       return res.status(400).json({ error: 'Recopie le pseudo pour confirmer.' });
     }
+    engine.cancelHostedBy(user.id);
     users.S.remove.run(user.id);       // l'historique des parties garde le prénom (copie dans session_players)
     audit(req, 'compte.supprimer', user.username, { email: user.email.replace(/^(.).*(@.*)$/, '$1***$2') });
     res.json({ ok: true });
@@ -283,7 +282,10 @@ function createAdminRouter({ renderPage, port, host, trustProxy }) {
   api.post('/sessions/:id/cancel', (req, res) => {
     const s = Q.sessionById.get(Number(req.params.id));
     if (!s) return res.status(404).json({ error: 'Partie introuvable.' });
-    if (!Q.cancelSession.run(Date.now(), s.id).changes) return res.status(409).json({ error: 'Cette partie est déjà terminée.' });
+    try { engine.cancel(s.code, { by: 'admin' }); } catch (err) {
+      if (err instanceof EngineError) return res.status(err.status).json({ error: err.message });
+      throw err;
+    }
     audit(req, 'partie.annuler', s.code + ' (' + s.game_code + ')');
     res.json({ ok: true });
   });
@@ -544,6 +546,7 @@ function createAdminRouter({ renderPage, port, host, trustProxy }) {
       live: {
         accounts: n('SELECT COUNT(*) AS n FROM users WHERE last_seen_at > ?', now - 5 * 60_000),
         visitors: stats.visitors().live,
+        sockets: realtime.liveStats().sockets,
         sessions: n("SELECT COUNT(*) AS n FROM game_sessions WHERE status IN ('lobby', 'running', 'paused')"),
         players: n(`SELECT COUNT(*) AS n FROM session_players p JOIN game_sessions s ON s.id = p.session_id
           WHERE s.status IN ('lobby', 'running', 'paused') AND p.status = 'alive'`),

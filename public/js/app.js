@@ -1,10 +1,11 @@
 /**
- * public/js/app.js — QG de l'agent (/app) : briefing de Spy, accès aux jeux, installation.
+ * public/js/app.js — QG de l'agent (/app) : briefing de Spy, rejoindre ou créer une opération,
+ * opérations en cours, transmissions (notifications, Web Push), installation.
  */
 'use strict';
 
 (function () {
-  const { $, $$, api, toast, params } = window.Spy;
+  const { $, $$, esc, api, toast, busy, showAlert, params, formatDate } = window.Spy;
 
   // ── Spy, agent de briefing ───────────────────────────────────────
   const TIPS = [
@@ -36,13 +37,128 @@
     }, 28);
   }
 
-  // ── Jeux pas encore ouverts ──────────────────────────────────────
-  $$('.game-card[aria-disabled="true"]').forEach(card => card.addEventListener('click', e => {
+  // ── Rejoindre ────────────────────────────────────────────────────
+  $('#join').addEventListener('submit', e => {
     e.preventDefault();
-    window.Spy.sound.play('denied');
-    window.Spy.vibrate([30, 40, 30]);
-    toast('Opération en préparation. Spy prévient dès qu’elle ouvre.');
+    const code = $('#join-code').value.toUpperCase().replace(/[\s-]+/g, '');
+    if (!/^[A-Z0-9]{6}$/.test(code)) {
+      window.Spy.sound.play('denied');
+      return toast('Le code fait six caractères (lettres et chiffres).', 'error');
+    }
+    location.href = '/partie/' + code;
+  });
+  // Un lien collé dans le champ : on garde le code.
+  $('#join-code').addEventListener('input', e => {
+    const m = /\/partie\/([A-Za-z0-9]{6})/.exec(e.target.value);
+    if (m) e.target.value = m[1].toUpperCase();
+  });
+
+  // ── Mes opérations ouvertes ──────────────────────────────────────
+  const STATUS = { lobby: 'Salon', running: 'En cours', paused: 'En pause' };
+  async function loadMine() {
+    const r = await api('GET', '/api/sessions');
+    if (!r.ok) return;
+    const list = r.data.sessions;
+    $('#mine').hidden = !list.length;
+    $('#mine-list').innerHTML = list.map(s => '<li><a class="op" href="/partie/' + esc(s.code) + '">'
+      + '<span class="op__title">' + esc(s.title) + '</span>'
+      + '<span class="op__meta">' + esc(s.game_name) + ' · ' + s.players + ' agent(s)' + (s.is_host ? ' · hôte' : '') + '</span>'
+      + '<span class="badge' + (s.status === 'running' ? ' badge--new' : '') + '">' + esc(STATUS[s.status] || s.status) + '</span>'
+      + '</a></li>').join('');
+  }
+
+  // ── Créer une opération ──────────────────────────────────────────
+  let user = null;
+  let games = {};
+  let chosen = null;
+  const dialog = $('#create');
+
+  $$('.game-card').forEach(card => card.addEventListener('click', e => {
+    e.preventDefault();
+    const g = games[card.dataset.game];
+    if (card.getAttribute('aria-disabled') === 'true' || !g || !g.enabled) {
+      window.Spy.sound.play('denied');
+      window.Spy.vibrate([30, 40, 30]);
+      return toast(g && !g.enabled ? 'Opération fermée par l’Agence pour le moment.' : 'Opération en préparation. Spy prévient dès qu’elle ouvre.');
+    }
+    if (user && !user.emailVerified) {
+      window.Spy.sound.play('denied');
+      return toast('Confirme d’abord ton adresse e-mail pour créer une partie.', 'error');
+    }
+    chosen = g;
+    $('#create-title').textContent = g.name;
+    $('#create-desc').textContent = card.querySelector('p').textContent;
+    $('#create-note').hidden = g.playable;
+    $('#create-msg').hidden = true;
+    $('#create-form').reset();
+    dialog.showModal();
   }));
+  $('#create-cancel').addEventListener('click', () => dialog.close());
+  $('#create-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = e.submitter || e.target.querySelector('[type=submit]');
+    const r = await busy(btn, () => api('POST', '/api/sessions', { game: chosen.code, title: e.target.title.value }));
+    if (!r.ok) return showAlert($('#create-msg'), r.data.error || 'Impossible de créer la partie.');
+    window.Spy.sound.play('success');
+    location.href = '/partie/' + r.data.code;
+  });
+
+  async function loadGames() {
+    const r = await api('GET', '/api/games');
+    if (!r.ok) return;
+    for (const g of r.data.games) {
+      games[g.code] = g;
+      const card = document.querySelector('.game-card[data-game="' + g.code + '"]');
+      if (!card || g.code === 'solo') continue;
+      const badge = card.querySelector('.badge');
+      badge.hidden = g.enabled && g.playable;
+      badge.textContent = g.enabled ? 'Salon seulement' : 'Fermé';
+      card.setAttribute('aria-disabled', g.enabled ? 'false' : 'true');
+    }
+  }
+
+  // ── Transmissions ────────────────────────────────────────────────
+  function renderInbox(data) {
+    if (!data) return;
+    const items = data.notifications.slice(0, 15);
+    $('#inbox-read').hidden = !data.unread;
+    $('#inbox-list').innerHTML = items.length ? items.map(n => '<li class="inbox__item' + (n.read ? '' : ' is-unread') + '">'
+      + (n.data && typeof n.data.url === 'string' && n.data.url.startsWith('/') ? '<a href="' + esc(n.data.url) + '">' : '<div>')
+      + '<strong>' + esc(n.title) + '</strong>' + (n.body ? '<span>' + esc(n.body) + '</span>' : '')
+      + '<time class="mono">' + esc(formatDate(n.createdAt)) + '</time>'
+      + (n.data && typeof n.data.url === 'string' && n.data.url.startsWith('/') ? '</a>' : '</div>') + '</li>').join('')
+      : '<li class="empty">Aucune transmission pour l’instant.</li>';
+  }
+  async function loadInbox() { renderInbox(await window.Spy.live.refreshCount()); }
+  $('#inbox-read').addEventListener('click', async () => {
+    await api('POST', '/api/notifications/read', {});
+    loadInbox();
+  });
+  window.Spy.live.on('notification', () => { loadInbox(); loadMine(); });
+
+  // ── Notifications push ───────────────────────────────────────────
+  const PUSH_TEXT = {
+    off: ['Reçois les indices et les alertes même téléphone en poche.', 'Activer les notifications'],
+    on: ['Notifications actives sur cet appareil.', 'Couper sur cet appareil'],
+    denied: ['Notifications bloquées : autorise-les dans les réglages du navigateur pour ce site.', null],
+  };
+  async function renderPush(stateOverride) {
+    const st = stateOverride || (await window.Spy.live.push.status()).state;
+    const t = PUSH_TEXT[st];
+    $('#push-box').hidden = !t;
+    if (!t) return;
+    $('#push-text').textContent = t[0];
+    $('#push-btn').hidden = !t[1];
+    $('#push-btn').textContent = t[1] || '';
+    $('#push-btn').dataset.state = st;
+  }
+  $('#push-btn').addEventListener('click', async e => {
+    const on = e.currentTarget.dataset.state === 'on';
+    const res = await busy(e.currentTarget, () => on ? window.Spy.live.push.disable() : window.Spy.live.push.enable());
+    if (res !== 'on' && res !== 'off' && res !== 'denied') toast(res, 'error');
+    if (res === 'on') toast('Notifications activées.', 'ok');
+    renderPush(PUSH_TEXT[res] ? res : undefined);
+  });
 
   // ── Installation (PWA) ───────────────────────────────────────────
   let deferred = null;
@@ -62,7 +178,7 @@
   // ── Chargement ───────────────────────────────────────────────────
   (async function init() {
     const r = await api('GET', '/api/auth/me');
-    const user = r.data && r.data.user;
+    user = r.data && r.data.user;
     if (!user) return (location.href = '/connexion?suite=/app');
     window.Spy.sound.configure({ sound: user.sound, vibration: user.vibration });
 
@@ -71,6 +187,10 @@
     $('#tab-admin').hidden = !user.isAdmin;
 
     const welcome = params.has('bienvenue') ? 'Bienvenue à l’Agence. Ton dossier est ouvert. ' : '';
+    loadGames();
+    loadMine();
+    loadInbox();
+    renderPush();
     typewrite($('#spy-text'), greeting(user.displayName) + welcome + TIPS[Math.floor(Math.random() * TIPS.length)]);
   })();
 })();
