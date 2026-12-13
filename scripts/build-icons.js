@@ -46,6 +46,26 @@ async function main() {
   await png(square, 192, 'icon-maskable-192.png');
   await png(square, 512, 'icon-maskable-512.png');
   await png(square, 180, 'apple-touch-icon.png');
+  await ogImage(mark);
+}
+
+/** Vignette de partage (WhatsApp, Discord…) : 1200×630. */
+async function ogImage(mark) {
+  const inner = mark.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title>.*?<\/title>/, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs><radialGradient id="bg" cx="30%" cy="50%" r="70%"><stop offset="0" stop-color="#2a0a14"/><stop offset="1" stop-color="#09090B"/></radialGradient></defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="6" fill="#E11D48"/>
+  <svg x="70" y="95" width="440" height="440" viewBox="0 0 512 512">${inner}</svg>
+  <text x="560" y="250" fill="#E11D48" font-family="Consolas, Menlo, monospace" font-size="26" letter-spacing="8" font-weight="700">AGENCE SPYERED</text>
+  <text x="556" y="350" fill="#FAFAFA" font-family="Consolas, Menlo, monospace" font-size="104" letter-spacing="18" font-weight="800">SPYE<tspan fill="#E11D48">RED</tspan></text>
+  <text x="560" y="420" fill="#A1A1AA" font-family="Segoe UI, Arial, sans-serif" font-size="32">Jeux d’enquête et d’espionnage</text>
+  <text x="560" y="465" fill="#A1A1AA" font-family="Segoe UI, Arial, sans-serif" font-size="32">pour vos soirées</text>
+  <g transform="translate(940 520) rotate(-8)"><rect x="-120" y="-34" width="240" height="64" rx="6" fill="none" stroke="#E11D48" stroke-width="5"/>
+  <text x="0" y="12" fill="#E11D48" font-family="Consolas, Menlo, monospace" font-size="32" font-weight="800" letter-spacing="6" text-anchor="middle">TOP SECRET</text></g>
+</svg>`;
+  const buf = await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer();
+  write(path.join(PUBLIC, 'og.png'), buf);
 }
 
 main().catch(err => { console.error(err); process.exit(1); });

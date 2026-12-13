@@ -3,31 +3,178 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>SPYERED — Jeux d'enquête et d'espionnage</title>
-  <meta name="description" content="SPYERED : jeux d'enquête et d'espionnage en soirée, multijoueur en temps réel ou en solo. Bientôt disponible.">
-  <meta name="robots" content="noindex">
+  <title>SPYERED — Jeux d'enquête et d'espionnage pour vos soirées</title>
+  <meta name="description" content="SPYERED transforme vos soirées en opérations secrètes : chasse en boucle, interrogatoires croisés et déduction, en multijoueur sur téléphone ou en solo. Spy, le chat espion, arbitre tout.">
   <meta name="theme-color" content="#09090B">
   <link rel="canonical" href="{{BASE_URL}}/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SPYERED">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="SPYERED — Jeux d'enquête et d'espionnage">
+  <meta property="og:description" content="Chasse en boucle, interrogatoires croisés et déduction : vos soirées deviennent des opérations secrètes.">
+  <meta property="og:url" content="{{BASE_URL}}/">
+  <meta property="og:image" content="{{BASE_URL}}/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/css/spyered.css">
 </head>
 <body>
-  <main class="hero scanline">
-    <div>
-      <img class="hero__logo eye-pulse" src="/img/logo.svg" alt="" width="220" height="220">
-      <p class="classified classified--red">Agence SPYERED · Dossier n° 001</p>
-      <h1 class="hero__title">SPYE<span>RED</span></h1>
-      <p class="hero__tagline">Jeux d'enquête et d'espionnage pour vos soirées, en multijoueur temps réel ou en solo.
-        Spy, notre agent à moustaches, prépare votre briefing.</p>
-      <div class="row hero__actions">
-        <a class="btn btn--primary" href="/connexion?inscription=1">Devenir agent</a>
-        <a class="btn" href="/connexion">Se connecter</a>
-      </div>
-      <p class="classified">Les jeux arrivent bientôt</p>
-      <div class="hero__stamp"><span class="stamp stamp--big stamp--slam">Top secret</span></div>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+      <nav class="site-nav" aria-label="Navigation principale">
+        <a href="#modes">Les jeux</a>
+        <a href="#fonctionnement">Comment ça marche</a>
+        <a class="btn btn--ghost btn--sm" href="/app" id="nav-app">Se connecter</a>
+      </nav>
     </div>
+  </header>
+
+  <main>
+    <!-- Accroche -->
+    <section class="hero scanline">
+      <div class="container">
+        <img class="hero__logo eye-pulse" src="/img/logo.svg" alt="Logo SPYERED : le regard de Spy, le chat espion" width="220" height="220">
+        <p class="classified classified--red">Agence SPYERED · Dossier n° 001</p>
+        <h1 class="hero__title">SPYE<span>RED</span></h1>
+        <p class="hero__tagline">Vos soirées deviennent des opérations secrètes. Chacun reçoit son dossier sur son téléphone,
+          joue en vrai autour de vous, et l'application arbitre tout : cibles, indices, éliminations, scores.</p>
+        <div class="row hero__actions">
+          <a class="btn btn--primary" href="/connexion?inscription=1">Devenir agent</a>
+          <a class="btn" href="#android">Application Android</a>
+        </div>
+        <p class="classified">Gratuit · Multijoueur en temps réel ou solo · Sur téléphone et navigateur</p>
+      </div>
+    </section>
+
+    <!-- Spy -->
+    <section class="v-section">
+      <div class="container">
+        <div class="spy">
+          <img class="spy__avatar" src="/img/logo-mark.svg" alt="" width="72" height="72">
+          <div class="spy__bubble">
+            <p class="spy__name">Spy · Agent de briefing</p>
+            <p>Bonsoir, agent. Je suis Spy, le chat noir de l'Agence. Je distribue les dossiers, je garde les secrets
+              et je préviens quand quelqu'un tombe. Ici, tout le monde ment un peu… sauf moi.</p>
+          </div>
+        </div>
+        <div class="alert notice">
+          <strong>Opération en préparation.</strong> Les comptes sont ouverts ; les jeux arrivent un par un dans les
+          prochaines mises à jour, sans rien réinstaller.
+        </div>
+      </div>
+    </section>
+
+    <!-- Les jeux -->
+    <section class="v-section" id="modes">
+      <div class="container">
+        <p class="classified classified--red">Les opérations</p>
+        <h2 class="v-title">Trois jeux, une même règle : ne faire confiance à personne</h2>
+
+        <div class="modes">
+          <article class="dossier mode">
+            <div class="dossier__head">
+              <span class="classified classified--red">Opération 01</span>
+              <span class="badge badge--new">Bientôt</span>
+            </div>
+            <h3>Protocole Foulard Rouge</h3>
+            <p class="mode__meta mono">3 joueurs et plus · toute la soirée · avec un Directeur</p>
+            <p>Une chasse en boucle. Chaque agent ne connaît que sa cible et doit l'éliminer discrètement,
+              pendant que quelqu'un d'autre le traque.</p>
+            <ul class="mode__list">
+              <li><strong>Poison</strong> : une gommette rouge sous le gobelet de la cible, et elle boit.</li>
+              <li><strong>Mot de passe</strong> : lui faire prononcer naturellement un mot piège.</li>
+              <li>Le Directeur de l'Agence voit tout et vend de vrais… ou de faux indices.</li>
+            </ul>
+            <p class="mode__win">Les deux derniers survivants l'emportent.</p>
+          </article>
+
+          <article class="dossier mode">
+            <div class="dossier__head">
+              <span class="classified classified--red">Opération 02</span>
+              <span class="badge badge--new">Bientôt</span>
+            </div>
+            <h3>Alibi</h3>
+            <p class="mode__meta mono">6 joueurs et plus, en duos · environ 1 h 30</p>
+            <p>Deux minutes pour apprendre votre alibi à deux. Puis on vous sépare, et deux investigateurs vous
+              interrogent en même temps dans deux salles.</p>
+            <ul class="mode__list">
+              <li>Les investigateurs comparent vos réponses en direct dans un chat partagé.</li>
+              <li>Le duo adverse écoute votre interrogatoire… et en oublie le sien.</li>
+              <li>Trois phases, jusqu'au duel à l'aveugle en pure improvisation.</li>
+            </ul>
+            <p class="mode__win">Le duo le plus cohérent gagne le classement.</p>
+          </article>
+
+          <article class="dossier mode">
+            <div class="dossier__head">
+              <span class="classified classified--red">Opération 03</span>
+              <span class="badge badge--new">Bientôt</span>
+            </div>
+            <h3>Opération Dossier Croisé</h3>
+            <p class="mode__meta mono">4 à 8 joueurs · ou en solo</p>
+            <p>Chacun incarne un personnage fictif. Ta cible partage cinq traits précis : discute, recoupe tes notes
+              et démasque-la.</p>
+            <ul class="mode__list">
+              <li>Pouvoirs spéciaux : le Brouilleur, le Scanner, le Contre-Espionnage…</li>
+              <li>Quêtes flash chronométrées : une photo, un morpion contre Spy, un code à casser.</li>
+              <li>Pour éliminer : désigner le bon suspect, puis lui faire dire le mot piège.</li>
+            </ul>
+            <p class="mode__win">En solo : six suspects, un compte à rebours, trois erreurs autorisées.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comment ça marche -->
+    <section class="v-section" id="fonctionnement">
+      <div class="container">
+        <p class="classified classified--red">Procédure</p>
+        <h2 class="v-title">Comment ça marche</h2>
+        <ol class="steps">
+          <li><span class="steps__n mono">01</span><h3>Crée ton compte d'agent</h3><p>Un pseudo, le prénom que verront les autres, et c'est parti.</p></li>
+          <li><span class="steps__n mono">02</span><h3>Lance ou rejoins une partie</h3><p>L'hôte crée la partie, les autres entrent un code à six caractères.</p></li>
+          <li><span class="steps__n mono">03</span><h3>Reçois ton dossier</h3><p>Ta cible, ton alibi ou ton personnage s'affichent sur ton téléphone, rien que pour toi.</p></li>
+          <li><span class="steps__n mono">04</span><h3>Joue en vrai</h3><p>Tout se passe autour de vous. L'app suit les éliminations, envoie les indices et compte les points.</p></li>
+        </ol>
+        <p class="muted center">Pensé pour les soirées entre amis, les anniversaires, les week-ends et les enterrements de vie de garçon ou de jeune fille.</p>
+      </div>
+    </section>
+
+    <!-- Android -->
+    <section class="v-section" id="android">
+      <div class="container">
+        <div class="dossier android">
+          <div>
+            <p class="classified classified--red">Équipement</p>
+            <h2>L'application Android</h2>
+            <p class="muted">Notifications, sons et vibrations même téléphone en poche. L'application embarque le site :
+              chaque mise à jour arrive toute seule, sans retélécharger l'APK.</p>
+            <p class="muted">En attendant, SPYERED fonctionne déjà dans le navigateur de ton téléphone, et peut s'installer
+              sur l'écran d'accueil.</p>
+          </div>
+          <div class="android__cta">
+            <span class="btn btn--primary" aria-disabled="true">Télécharger l'APK</span>
+            <span class="badge badge--new">Bientôt disponible</span>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <p><strong>Vie privée :</strong> aucun cookie publicitaire ni de mesure d'audience. Ton adresse e-mail ne sert qu'à ton compte,
+        et les photos des quêtes sont effacées à la fin de chaque partie.</p>
+      <p>Une création de <a href="https://teoasseline.fr">Téo Asseline</a> · Spy est un vrai chat noir, et il n'a rien vu.</p>
+    </div>
+  </footer>
+  <script src="/js/common.js"></script>
+  <script src="/js/home.js"></script>
 </body>
 </html>

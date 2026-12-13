@@ -9,7 +9,7 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 1 (comptes)**. Socle, identité visuelle et authentification complète sont en place.
+> État : **étape 2 (vitrine et app)**. Socle, authentification, site vitrine, QG de l'app, sons et PWA sont en place.
 > L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack

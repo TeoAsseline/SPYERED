@@ -67,8 +67,28 @@ const page = file => (req, res) => {
   res.type('html').send(renderPage(file));
 };
 
-// Une page servie à deux adresses se concurrence elle-même.
+// Une page servie à deux adresses se concurrence elle-même : les pages n'existent que sans « .html ».
 app.get('/index.html', (req, res) => res.redirect(301, '/'));
+app.get(/\.html$/, (req, res) => res.status(404).type('html').send(renderPage('404.html')));
+
+// ── Fichiers à gabarit : référencement et service worker ─────────
+const sendTemplate = (file, type, cache) => (req, res) => {
+  res.setHeader('Cache-Control', cache);
+  res.type(type).send(require('fs').readFileSync(path.join(PUBLIC, file), 'utf8')
+    .replaceAll('{{BASE_URL}}', BASE_URL).replaceAll('{{ASSET_VERSION}}', ASSET_VERSION)
+    .replaceAll('{{DEV}}', String(!PROD)));
+};
+app.get('/robots.txt', sendTemplate('robots.txt', 'text/plain', 'public, max-age=3600'));
+// Le service worker doit être revérifié à chaque visite pour que les mises à jour arrivent vite.
+app.get('/sw.js', sendTemplate('sw.js', 'application/javascript', 'no-cache'));
+app.get('/sitemap.xml', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + `  <url><loc>${BASE_URL}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n`
+    + '</urlset>\n');
+});
+app.get('/manifest.webmanifest', (req, res, next) => { res.type('application/manifest+json'); next(); });
 
 // ── Santé ────────────────────────────────────────────────────────
 // Public : juste « ça répond ». Le détail reste réservé à la machine elle-même (deploy.sh, hub).
@@ -146,6 +166,8 @@ app.post('/lien/:token', linkLimiter, authRouter.consumeLink);
 app.get('/', page('index.html'));
 app.get('/connexion', page('connexion.html'));
 app.get('/compte', requireLogin, page('compte.html'));
+app.get('/app', requireLogin, page('app.html'));
+app.get('/hors-ligne', page('hors-ligne.html'));
 
 // ── 404 / erreurs ────────────────────────────────────────────────
 app.use((req, res) => {

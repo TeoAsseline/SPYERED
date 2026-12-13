@@ -8,13 +8,14 @@
   <meta name="theme-color" content="#09090B">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/spyered.css">
 </head>
 <body>
   <main class="page">
     <div class="wide">
       <header class="topbar">
-        <a class="brand" href="/"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+        <a class="brand" href="/app"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
         <button class="btn btn--ghost" type="button" id="logout">Déconnexion</button>
       </header>
 
@@ -50,7 +51,10 @@
           </div>
           <label class="switch">Sons pendant les parties <input type="checkbox" name="sound" id="p-sound"></label>
           <label class="switch">Vibrations <input type="checkbox" name="vibration" id="p-vib"></label>
-          <button class="btn btn--primary" type="submit">Enregistrer</button>
+          <div class="row">
+            <button class="btn" type="button" id="test-sound">Tester sons et vibrations</button>
+            <button class="btn btn--primary" type="submit">Enregistrer</button>
+          </div>
         </form>
       </section>
 
@@ -167,6 +171,7 @@
     </div>
   </main>
   <script src="/js/common.js"></script>
+  <script src="/js/sound.js"></script>
   <script src="/js/compte.js"></script>
 </body>
 </html>

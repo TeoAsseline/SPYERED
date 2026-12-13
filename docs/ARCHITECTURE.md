@@ -36,8 +36,26 @@ docs/                  documentation
   et mot de passe oublié 30 min, usage unique, stockés en SHA-256.
 - Une adresse non confirmée peut se connecter et rejoindre une partie ; créer une partie exigera
   `requireVerified`. Les comptes jamais confirmés sont supprimés après 7 jours.
-- Après connexion, l'utilisateur arrive sur `/compte` (l'accueil de l'app viendra à l'étape 2).
+- Après connexion, l'utilisateur arrive sur le QG `/app`.
 - Détails de sécurité : `docs/SECURITE.md`.
+
+## Vitrine, app et PWA (étape 2)
+
+| Adresse | Rôle | Indexée |
+|---|---|---|
+| `/` | site vitrine : les 3 jeux, le fonctionnement, l'APK (bientôt) | oui |
+| `/app` | QG de l'agent : briefing de Spy, rejoindre par code, lancer un jeu | non (connexion) |
+| `/compte` | dossier d'agent | non |
+| `/hors-ligne` | page de secours du service worker | non |
+
+- Les pages n'existent qu'à une adresse : `/app.html` répond 404.
+- `robots.txt`, `sitemap.xml` et `sw.js` sont servis par `server.js` avec `{{BASE_URL}}` et
+  `{{ASSET_VERSION}}` remplacés. Le service worker ne met jamais en cache l'API, socket.io, les liens
+  ni les pages ; il garde les ressources versionnées (sauf en développement) et la page hors ligne.
+- Sons : `public/js/sound.js`, synthétisés en Web Audio (aucun fichier) : `Spy.sound.play('notify' |
+  'success' | 'denied' | 'alert' | 'stamp' | 'reveal' | 'tick' | 'click' | 'type')` et `Spy.vibrate(motif)`,
+  qui respectent les préférences du compte.
+- Vignette de partage `og.png` (1200×630) générée par `npm run icons`.
 
 ## Modèle de données
 
@@ -68,7 +86,7 @@ Relations principales :
 |---|---|---|
 | 0 | Socle : serveur, sécurité, base et schéma, logo et charte, tests, docs | ✅ |
 | 1 | Authentification (argon2id, vérification d'email, magic link, 2FA, limites) | ✅ |
-| 2 | Site vitrine, coquille de l'app, sons, PWA | à faire |
+| 2 | Site vitrine, coquille de l'app, sons, PWA | ✅ |
 | 3 | Admin « Directeur de l'Agence » : comptes, stats, sécurité, Gemini, configuration des jeux | à faire |
 | 4 | Moteur de sessions commun : salons, socket.io, reprise, notifications et Web Push | à faire |
 | 5 | Jeu 1 : Protocole Foulard Rouge | à faire |

@@ -34,7 +34,7 @@
   }
 
   function goHome(target) {
-    location.href = next || target || '/compte';
+    location.href = next || target || '/app';
   }
 
   $$('.tab').forEach(t => t.addEventListener('click', () => show(t.dataset.view)));

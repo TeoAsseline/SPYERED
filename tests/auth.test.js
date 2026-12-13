@@ -76,7 +76,7 @@ test('authentification', { timeout: 120_000 }, async t => {
     assert.match((await c.get('/lien/' + token)).data, /data-mode="continue"/, 'le GET ne consomme rien');
     const first = await c.post('/lien/' + token);
     assert.equal(first.status, 303);
-    assert.match(first.headers.get('location'), /^\/compte\?bienvenue=1$/);
+    assert.equal(first.headers.get('location'), '/app?bienvenue=1');
     const again = await client(base).post('/lien/' + token);
     assert.equal(again.headers.get('location'), '/connexion?erreur=lien');
     assert.match((await c.get('/lien/' + token)).data, /data-mode="invalid"/);

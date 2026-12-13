@@ -32,6 +32,7 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 - Express + JS vanilla, **aucun framework front, aucun bundler, aucun CDN**.
 - **CSP stricte sans `unsafe-inline`** : pas d'attribut `style="…"` ni `onclick="…"` dans le HTML.
   Styles par classes CSS, événements par `addEventListener`. Un test le vérifie sur les pages.
+- Dans un `String.replace` de script, le texte de remplacement interprète `$$`, `$&`, `$'` : passer une fonction.
 - Échapper tout texte injecté dans du HTML : `Spy.esc()` côté client, ou `textContent`.
 - Une adresse non confirmée peut se connecter et rejoindre une partie ; créer une partie ou utiliser
   l'IA exige `requireVerified` (décision de Téo).
@@ -55,5 +56,31 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 | Profil, historique, suppression du compte | `routes/account.js` (`/api/account`) |
 | argon2id et politique, TOTP et chiffrement, freins persistés, limiteur, mails | `lib/password.js`, `lib/totp.js`, `lib/throttle.js`, `lib/rate-limit.js`, `lib/mailer.js` |
 | Pages front | `public/*.html` + `public/js/<page>.js`, utilitaires `public/js/common.js` (`Spy.esc`, `Spy.api`…) |
-| Front (pages, CSS, icônes) | `public/` |
+| Front (pages, CSS, icônes) | `public/` ; vitrine `index.html`, QG `app.html`, sons `js/sound.js`, PWA `sw.js` + `manifest.webmanifest` |
+| Tests | `tests/` |
+` : passer une fonction.
+- Échapper tout texte injecté dans du HTML : `Spy.esc()` côté client, ou `textContent`.
+- Une adresse non confirmée peut se connecter et rejoindre une partie ; créer une partie ou utiliser
+  l'IA exige `requireVerified` (décision de Téo).
+- Dates en millisecondes (`Date.now()`), JSON stocké en `TEXT`.
+- Charte : variables CSS dans `public/css/spyered.css` (`--noir`, `--anthracite`, `--acier`, `--blanc`,
+  `--argent`, `--rouge`, `--sang`, `--radar`). Le logo a une source unique : `scripts/logo.js`.
+- Le serveur n'envoie à un joueur **que ce qu'il a le droit de voir** (jamais la cible d'un autre,
+  un mot piège avant l'heure, un faux indice marqué comme tel, le coupable du solo).
+
+## Où sont les choses
+
+| Quoi | Où |
+|---|---|
+| Point d'entrée, garde-fous de démarrage, arrêt propre | `server.js` |
+| En-têtes de sécurité (CSP) | `lib/security-headers.js` |
+| Version des assets, rendu des pages (`{{BASE_URL}}`, `?v=`) | `lib/assets.js` |
+| Base, migrations, catalogue des jeux | `db/database.js`, `db/migrations/`, connexion partagée `db/connection.js` |
+| Comptes, jetons, codes de secours (requêtes) | `db/users.js` |
+| Sessions, `requireLogin`, `requireVerified`, CSRF (`sameOrigin`) | `middleware/auth.js` |
+| Inscription, connexion, 2FA, liens e-mail, mot de passe | `routes/auth.js` (`/api/auth`, `/lien/:token`) |
+| Profil, historique, suppression du compte | `routes/account.js` (`/api/account`) |
+| argon2id et politique, TOTP et chiffrement, freins persistés, limiteur, mails | `lib/password.js`, `lib/totp.js`, `lib/throttle.js`, `lib/rate-limit.js`, `lib/mailer.js` |
+| Pages front | `public/*.html` + `public/js/<page>.js`, utilitaires `public/js/common.js` (`Spy.esc`, `Spy.api`…) |
+| Front (pages, CSS, icônes) | `public/` ; vitrine `index.html`, QG `app.html`, sons `js/sound.js`, PWA `sw.js` + `manifest.webmanifest` |
 | Tests | `tests/` |

@@ -86,5 +86,10 @@
     return new Date(ms).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
-  window.Spy = { esc, $, $$, api, showAlert, hideAlert, toast, busy, formData, params, formatDate };
+  // Service worker : installation de l'app et page « liaison perdue » hors ligne.
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { /* facultatif */ }));
+  }
+
+  window.Spy = Object.assign(window.Spy || {}, { esc, $, $$, api, showAlert, hideAlert, toast, busy, formData, params, formatDate });
 })();

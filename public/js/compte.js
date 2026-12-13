@@ -22,6 +22,7 @@
     $('#p-name').value = u.displayName;
     $('#p-sound').checked = u.sound;
     $('#p-vib').checked = u.vibration;
+    window.Spy.sound.configure({ sound: u.sound, vibration: u.vibration });
     // Un compte sans mot de passe (lien e-mail seulement) n'a rien à confirmer.
     $$('.pw-field').forEach(el => { el.hidden = !u.hasPassword; });
     $('#current-wrap').hidden = !u.hasPassword;
@@ -107,6 +108,18 @@
       render(r.data.user);
       toast('Préférences enregistrées.', 'ok');
     });
+  });
+
+  $('#test-sound').addEventListener('click', () => {
+    // Test avec les réglages affichés, même s'ils ne sont pas encore enregistrés.
+    const before = { sound: user.sound, vibration: user.vibration };
+    window.Spy.sound.unlock();
+    window.Spy.sound.configure({ sound: $('#p-sound').checked, vibration: $('#p-vib').checked });
+    window.Spy.sound.play('notify');
+    setTimeout(() => window.Spy.sound.play('stamp'), 500);
+    setTimeout(() => window.Spy.sound.play('success'), 900);
+    window.Spy.vibrate([120, 60, 120]);
+    setTimeout(() => window.Spy.sound.configure(before), 1600);
   });
 
   // ── Mot de passe ─────────────────────────────────────────────────

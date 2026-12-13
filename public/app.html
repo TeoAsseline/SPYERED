@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>QG — SPYERED</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#09090B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/spyered.css">
+</head>
+<body class="app">
+  <header class="app-header">
+    <a class="brand" href="/app"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+    <a class="avatar" href="/compte" id="avatar" aria-label="Mon dossier d'agent">?</a>
+  </header>
+
+  <main class="app-main">
+    <!-- Briefing de Spy -->
+    <section class="spy" aria-live="polite">
+      <img class="spy__avatar eye-pulse" src="/img/logo-mark.svg" alt="" width="72" height="72">
+      <div class="spy__bubble">
+        <p class="spy__name">Spy · Briefing</p>
+        <p class="spy__text" id="spy-text"></p>
+      </div>
+    </section>
+
+    <div class="alert" id="unverified" hidden>
+      Confirme ton adresse e-mail pour pouvoir créer des parties.
+      <a href="/compte">Mon dossier</a>
+    </div>
+
+    <!-- Rejoindre une partie -->
+    <section class="dossier">
+      <div class="dossier__head">
+        <span class="classified classified--red">Rejoindre une opération</span>
+        <span class="badge badge--new">Bientôt</span>
+      </div>
+      <form class="join" id="join" novalidate>
+        <label class="sr-only" for="join-code">Code de la partie</label>
+        <input class="input" id="join-code" name="code" maxlength="6" autocomplete="off" autocapitalize="characters"
+               spellcheck="false" placeholder="CODE" disabled>
+        <button class="btn btn--primary" type="submit" disabled>Entrer</button>
+      </form>
+      <p class="form__hint">Les parties ouvriront avec les premiers jeux. L'hôte te donnera un code à six caractères.</p>
+    </section>
+
+    <!-- Les opérations -->
+    <section>
+      <p class="classified">Lancer une opération</p>
+      <div class="game-grid">
+        <a class="game-card" aria-disabled="true" data-game="foulard">
+          <span class="badge badge--new">Bientôt</span>
+          <h3>Protocole Foulard Rouge</h3>
+          <p>Chasse en boucle · 3 joueurs et plus · tu es le Directeur</p>
+          <span class="game-card__code">01</span>
+        </a>
+        <a class="game-card" aria-disabled="true" data-game="alibi">
+          <span class="badge badge--new">Bientôt</span>
+          <h3>Alibi</h3>
+          <p>Interrogatoires en duos · 6 joueurs et plus</p>
+          <span class="game-card__code">02</span>
+        </a>
+        <a class="game-card" aria-disabled="true" data-game="dossier">
+          <span class="badge badge--new">Bientôt</span>
+          <h3>Opération Dossier Croisé</h3>
+          <p>Déduction, pouvoirs et quêtes · 4 à 8 joueurs</p>
+          <span class="game-card__code">03</span>
+        </a>
+        <a class="game-card" aria-disabled="true" data-game="solo">
+          <span class="badge badge--new">Bientôt</span>
+          <h3>Dossier Croisé — Solo</h3>
+          <p>Six suspects, un compte à rebours, trois erreurs</p>
+          <span class="game-card__code">S</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Installation -->
+    <section class="dossier" id="install" hidden>
+      <h2>Installer SPYERED</h2>
+      <p class="muted">Ajoute l'app à ton écran d'accueil : elle s'ouvre en plein écran, comme une vraie application.</p>
+      <button class="btn btn--primary" type="button" id="install-btn">Installer</button>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Navigation de l'app">
+    <a href="/app" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>
+      QG
+    </a>
+    <a href="/compte">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c1-2 2.6-3 4.5-3s3.5 1 4.5 3"/></svg>
+      Dossier
+    </a>
+  </nav>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

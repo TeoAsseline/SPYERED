@@ -28,8 +28,8 @@ const router = express.Router();
 const PROD = process.env.NODE_ENV === 'production';
 const ALLOW_REGISTRATION = String(process.env.ALLOW_REGISTRATION || 'true') !== 'false';
 
-/** Page où l'on arrive une fois connecté (l'accueil de l'app arrivera à l'étape 2). */
-const APP_HOME = '/compte';
+/** Page où l'on arrive une fois connecté : le QG de l'agent. */
+const APP_HOME = '/app';
 
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,20}$/;
 const TOKEN_RE = /^[a-f0-9]{64}$/;
@@ -479,17 +479,18 @@ function consumeLink(req, res) {
   if (!user) return res.redirect(303, '/connexion?erreur=lien');
   if (user.disabled_at) return res.redirect(303, '/connexion?erreur=suspendu');
 
-  let query = '';
+  let target = APP_HOME;
   if (consumed.kind === 'email_change') {
     if (!consumed.new_email || users.byEmail(consumed.new_email)) return res.redirect(303, '/connexion?erreur=lien');
     users.S.applyEmail.run(consumed.new_email, user.id);   // nouvelle adresse + toutes les sessions coupées
-    query = '?adresse=1';
+    target = '/compte?adresse=1';
   } else if (consumed.kind === 'verify' && !user.email_verified) {
     const sameBrowser = req.session.registeredUserId === user.id;
     const resetPassword = !sameBrowser && !!user.password_hash;
     if (resetPassword) users.S.clearPassword.run(user.id);
     users.S.markVerified.run(user.id);
-    query = '?bienvenue=1' + (resetPassword ? '&motdepasse=1' : '');
+    // Mot de passe effacé : direction le dossier pour en choisir un ; sinon, le QG.
+    target = resetPassword ? '/compte?bienvenue=1&motdepasse=1' : APP_HOME + '?bienvenue=1';
   }
 
   const fresh = users.byId(user.id);
@@ -500,7 +501,7 @@ function consumeLink(req, res) {
       return req.session.save(() => res.redirect(303, '/connexion?etape=2fa'));
     }
     startSession(req, fresh);
-    req.session.save(() => res.redirect(303, APP_HOME + query));
+    req.session.save(() => res.redirect(303, target));
   });
 }
 
