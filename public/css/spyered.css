@@ -602,3 +602,45 @@ ol.players { counter-reset: none; }
 .timeline time { color: var(--argent); margin-right: 0.35rem; }
 .truces-line { margin-top: 1rem; line-height: 2; }
 .truces-line .chip, .lobby-extra .chip { display: inline-block; padding: 0.15rem 0.6rem; font: 600 0.8rem/1.4 var(--font-mono); }
+
+/* ── Alibi (étape 6) ─────────────────────────────────────────────── */
+.alibi-pick { max-height: 360px; overflow: auto; margin: 0.75rem 0; padding: 0; list-style: none; }
+.alibi-pick li { border-bottom: 1px solid var(--acier); }
+.alibi-pick .switch > span { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.ai-row .input { flex: 2 1 180px; }
+.countdown, .q-timer { font-weight: 800; color: var(--blanc); }
+.countdown.is-urgent, .q-timer.is-urgent { color: var(--rouge-vif); }
+.alibi-story { white-space: pre-line; font-size: 1.05rem; line-height: 1.65; padding: 1rem; border-left: 3px solid var(--rouge);
+  background: rgba(255, 255, 255, 0.02); border-radius: 6px; user-select: none; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin: 0.75rem 0; }
+.room { padding: 0.75rem 0.9rem; border: 1px solid var(--acier); border-radius: var(--r-md); }
+.room ul { list-style: none; margin: 0.35rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
+.room__inv { color: var(--argent); font-size: 0.9rem; margin-top: 0.25rem; }
+.suspect { padding: 0.85rem 1rem; border-radius: var(--r-md); border: 1px solid var(--acier); margin-bottom: 0.75rem; }
+.suspect.is-turn { border-color: var(--rouge); background: var(--rouge-voile); }
+.matches { margin: 0.5rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+.match.is-current { color: var(--blanc); }
+.match.is-current strong { color: var(--rouge-vif); }
+.match.is-done { opacity: 0.6; }
+.scoreboard tr.is-me td { background: var(--rouge-voile); }
+.question { font-size: 1.25rem; font-weight: 700; margin: 0.25rem 0; }
+.expected { color: var(--argent); font-size: 0.92rem; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0.75rem 0; }
+.compare > div { padding: 0.7rem; border: 1px dashed var(--acier); border-radius: 8px; overflow-wrap: anywhere; }
+.compare p { margin: 0.2rem 0 0; }
+.chat { margin-top: 1rem; border-top: 1px dashed var(--acier); padding-top: 0.75rem; }
+.chat__log { list-style: none; margin: 0.4rem 0; padding: 0; max-height: 180px; overflow: auto; display: grid; gap: 0.3rem; }
+.chat__log li { padding: 0.4rem 0.6rem; border-radius: 8px; background: rgba(255, 255, 255, 0.03); overflow-wrap: anywhere; }
+.chat__log li.is-me { background: var(--rouge-voile); }
+.chat__form { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
+.c-history { margin-top: 0.75rem; }
+.c-history summary { cursor: pointer; color: var(--argent); }
+
+/* Atelier d'alibis */
+.alibi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.alibi-list li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; align-items: center; padding: 0.75rem 0.9rem;
+  border: 1px solid var(--acier); border-radius: 8px; }
+.q-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; counter-reset: q; }
+.q-row { display: grid; gap: 0.4rem; padding: 0.7rem; border: 1px solid var(--acier); border-radius: 8px; }
+.q-row__head { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; }
+.q-row__head::before { counter-increment: q; content: "Q" counter(q); font: 700 0.75rem/1 var(--font-mono); color: var(--argent); }

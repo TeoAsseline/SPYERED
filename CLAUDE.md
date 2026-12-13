@@ -63,6 +63,8 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 | Statistiques sans cookie, contrôles de sécurité | `lib/stats.js`, `lib/security-check.js` |
 | Moteur de parties (salon, lancement, actions, fin, horloge) et interface des modules | `game/engine.js` (lire l'en-tête), modules dans `game/modules/`, refus `game/errors.js` |
 | Protocole Foulard Rouge (boucle, éliminations, Directeur, trêves, indices) | `game/modules/foulard.js`, client `public/js/games/foulard.js` |
+| Alibi (duos, appariements des 3 phases, lecture, console des investigateurs, scores) | `game/modules/alibi.js`, client `public/js/games/alibi.js` |
+| Bibliothèque d'alibis (validation, IA, « déjà joué »), API `/api/alibis`, atelier `/alibis`, alibis de départ | `lib/alibis.js`, `routes/alibis.js`, `public/alibis.html` + `js/alibis.js`, `db/alibis-seed.js` |
 | Temps réel socket.io (pousse les vues, jamais d'action), livraison des notifications | `game/realtime.js` |
 | API parties, notifications, Web Push, jeux du QG | `routes/sessions.js` ; push `lib/push.js` ; page `public/partie.html` + `js/partie.js` ; socket côté client `js/live.js` |
 | Colonnes ajoutées après coup (SQLite n'a pas `ADD COLUMN IF NOT EXISTS`) | `COLUMNS` dans `db/database.js` |

@@ -9,7 +9,7 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 5 (Protocole Foulard Rouge)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications et le premier jeu, Protocole Foulard Rouge, sont en place. Alibi, Dossier Croisé et le solo arrivent aux étapes 6 à 8.
+> État : **étape 6 (Alibi)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications, Protocole Foulard Rouge et Alibi (avec l'atelier d'alibis) sont en place. Dossier Croisé et le solo arrivent aux étapes 7 et 8.
 > L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack

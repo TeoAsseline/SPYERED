@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Atelier d'alibis — SPYERED</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#09090B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/spyered.css">
+</head>
+<body class="app">
+  <header class="app-header">
+    <a class="brand" href="/app"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+    <a class="linkbtn" href="/app">Retour au QG</a>
+  </header>
+
+  <main class="app-main">
+    <div class="alert" id="msg" hidden role="alert"></div>
+
+    <!-- Liste -->
+    <section class="dossier" id="list-view">
+      <div class="dossier__head"><span class="classified classified--red">Atelier d'alibis</span>
+        <button class="btn btn--primary" type="button" id="new-btn">Nouvel alibi</button></div>
+      <p class="muted">Écris tes propres alibis pour le jeu Alibi : un texte à mémoriser en duo et des questions d'interrogatoire.
+        Un alibi public peut être choisi par n'importe quel hôte (il ne voit que le titre et le thème).</p>
+      <ul class="alibi-list" id="mine"><li class="empty">Aucun alibi pour l'instant.</li></ul>
+    </section>
+
+    <!-- Formulaire -->
+    <section class="dossier" id="edit-view" hidden>
+      <form class="form" id="form" novalidate>
+        <h2 id="form-title">Nouvel alibi</h2>
+        <div class="field">
+          <label for="f-kind">Type</label>
+          <select class="select" id="f-kind" name="kind">
+            <option value="full">Alibi complet (phases 1 et 2)</option>
+            <option value="blind">Pitch du duel à l'aveugle (phase 3)</option>
+          </select>
+        </div>
+        <div class="field"><label for="f-title">Titre</label><input class="input" id="f-title" name="title" maxlength="80" required></div>
+        <div class="field"><label for="f-theme">Thème</label><input class="input" id="f-theme" name="theme" maxlength="40" required placeholder="Soirée, voyage, polar…"></div>
+        <div class="field">
+          <label for="f-story" id="f-story-label">Texte de l'alibi</label>
+          <textarea class="input" id="f-story" name="story" rows="8" maxlength="3000" required></textarea>
+          <p class="form__hint" id="f-story-hint">Horaires, lieux, objets, personnes croisées : les détails précis font les bonnes questions.</p>
+        </div>
+        <div class="field">
+          <label>Questions</label>
+          <p class="form__hint" id="q-hint">Préparée : la réponse est dans le texte. Imprévue : détail absent, à improviser (et à accorder en duo !).</p>
+          <ol class="q-rows" id="q-rows"></ol>
+          <button class="btn" type="button" id="q-add">Ajouter une question</button>
+        </div>
+        <label class="switch">Public (proposé aux autres hôtes) <input type="checkbox" name="visibility" id="f-public"></label>
+        <div class="alert" id="form-msg" hidden role="alert"></div>
+        <div class="row">
+          <button class="btn" type="button" id="cancel-btn">Retour</button>
+          <button class="btn btn--danger" type="button" id="delete-btn" hidden>Supprimer</button>
+          <button class="btn btn--primary" type="submit">Enregistrer</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/alibis.js"></script>
+</body>
+</html>

@@ -38,7 +38,7 @@ test('jeux disponibles ; créer exige une adresse confirmée', async () => {
   const { c } = await registerAndLogin(srv.url, 'hote_jeux');
   const g = await c.get('/api/games');
   assert.deepEqual(g.data.games.map(x => x.code), ['foulard', 'alibi', 'dossier', 'solo']);
-  assert.deepEqual(g.data.games.filter(x => x.playable).map(x => x.code), ['foulard']);
+  assert.deepEqual(g.data.games.filter(x => x.playable).map(x => x.code), ['foulard', 'alibi']);
 
   // Compte non confirmé : connecté, mais pas de création.
   const u = client(srv.url);
@@ -56,7 +56,7 @@ test('salon en direct : rejoindre, liste poussée, retrait, annulation, notifica
   const p1 = await registerAndLogin(srv.url, 'agent_un');
   const p2 = await registerAndLogin(srv.url, 'agent_deux');
 
-  const created = await host.c.post('/api/sessions', { game: 'alibi', title: 'Soirée <b>test</b>' });
+  const created = await host.c.post('/api/sessions', { game: 'dossier', title: 'Soirée <b>test</b>' });
   assert.equal(created.status, 200);
   const code = created.data.code;
   assert.match(code, /^[A-Z2-9]{6}$/);

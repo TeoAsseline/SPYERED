@@ -81,6 +81,14 @@ Référence commune : `../STANDARDS.md` (NIST SP 800-63B-4, OWASP ASVS 5).
 - Chaque action vérifie le rôle (Directeur ou agent en vie) et l'état relu dans la transaction ; une action
   refusée ne prévient personne (les notifications partent après validation).
 
+## Alibi
+
+- Un joueur ne reçoit le texte de **son** alibi que pendant la lecture ; jamais celui d'un autre duo. Les
+  questions et réponses attendues ne vont qu'aux investigateurs de la confrontation (et pas à un hôte suspect).
+- L'hôte ne voit au salon que le titre et le thème. `GET /api/alibis/:id` est réservé à l'auteur ; l'IA exige
+  une adresse confirmée et un limiteur dédié ; les textes sont validés (longueurs, pas de `<` `>` dans les titres)
+  et toujours échappés à l'affichage.
+
 ## Volontairement accepté
 
 - **Adresse non confirmée** : un compte peut se connecter et rejoindre une partie avant de confirmer

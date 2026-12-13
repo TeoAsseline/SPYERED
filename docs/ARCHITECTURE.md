@@ -106,6 +106,24 @@ docs/                  documentation
   les autres du dernier tombé au premier. Le récapitulatif révèle modes, mots et faux indices.
 - Côté agent, la carte de mission est scellée par défaut (on l'ouvre à l'abri des regards).
 
+## Alibi (étape 6)
+
+- Module `game/modules/alibi.js`, client `public/js/games/alibi.js`, bibliothèque `lib/alibis.js` (API
+  `/api/alibis`, atelier `/alibis`). 6 joueurs minimum, nombre pair : duos tirés au hasard au lancement.
+- Alibis : de l'Agence (`db/alibis-seed.js`, 8 complets et 4 pitchs), écrits par les joueurs (privés ou publics)
+  ou générés par Gemini. Questions « préparées » (réponse dans le texte) ou « imprévues ». L'hôte choisit au salon
+  (titre et thème seulement, badges « Déjà joué » / « Nouveau » d'après `alibi_plays`) ; l'app complète avec
+  des alibis jamais joués par les membres. Un alibi joué et supprimé devient privé et sans auteur.
+- Phases 1 et 2 : un alibi complet différent par duo ; confrontations à deux duos (salle 1 : premier membre de
+  chaque duo, salle 2 : second), le duo impair passe seul. Phase 2 : les 2es passent 1ers face à un nouvel
+  adversaire, le duo seul change. Phase 3 (facultative) : pitch de deux lignes au plus, questions imprévues (ou
+  libres), posées en alternance. Investigateurs : deux joueurs des duos non interrogés (les moins sollicités),
+  l'hôte à défaut.
+- Console : la réponse de l'autre salle reste cachée tant qu'on n'a pas saisi la sienne ; verdict cohérent (+1)
+  ou contradiction ; chat entre investigateurs. Fin : classement des duos (même rang et score pour les deux
+  membres). Tout l'état vit dans `state_json` : les tables `alibi_duos`, `alibi_rounds`, `alibi_answers` et
+  `alibi_chat` restent inutilisées.
+
 ## Modèle de données
 
 Schéma complet : `db/migrations/001_schema.sql` (validé par Téo le 2026-12-12).
@@ -139,7 +157,7 @@ Relations principales :
 | 3 | Admin « Directeur de l'Agence » : comptes, stats, sécurité, Gemini, configuration des jeux | ✅ |
 | 4 | Moteur de sessions commun : salons, socket.io, reprise, notifications et Web Push | ✅ |
 | 5 | Jeu 1 : Protocole Foulard Rouge | ✅ |
-| 6 | Jeu 2 : Alibi | à faire |
+| 6 | Jeu 2 : Alibi | ✅ |
 | 7 | Jeu 3 : Opération Dossier Croisé | à faire |
 | 8 | Solo V1 | à faire |
 | 9 | APK Android (TWA) | à faire |

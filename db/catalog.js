@@ -153,7 +153,7 @@ const DEFAULT_TRAP_WORDS = [
 const DEFAULT_PROMPTS = {
   alibi: 'Tu es Spy, chat noir et scénariste de l’Agence SPYERED. Écris un alibi pour un duo de suspects lors d’une soirée '
     + 'entre amis. L’histoire doit être crédible, précise (horaires, lieux, objets, personnes croisées) et tenir en 150 à 250 mots. '
-    + 'Ajoute 10 questions d’interrogatoire : 5 « preparee » (réponse dans le texte) et 5 « imprevue » (détail absent du texte, à improviser). '
+    + 'Ajoute 12 questions d’interrogatoire : 6 « preparee » (réponse dans le texte) et 6 « imprevue » (détail absent du texte, à improviser). '
     + 'Réponds uniquement en JSON : {"title": "", "theme": "", "story": "", "questions": [{"type": "preparee|imprevue", "question": "", "answer": ""}]}.',
   alibi_blind: 'Tu es Spy, scénariste de l’Agence SPYERED. Écris un pitch de deux lignes pour un duel d’alibi à l’aveugle, puis 10 questions '
     + 'd’improvisation pour l’interroger. Réponds uniquement en JSON : {"title": "", "theme": "", "pitch": "", "questions": [""]}.',
@@ -228,6 +228,7 @@ function seedCatalog(db) {
     for (const [purpose, text] of Object.entries(DEFAULT_PROMPTS)) prompt.run(purpose, text, purpose === 'hint' ? 0.7 : 0.9, now);
     for (const game of Object.keys(RULES)) config.run(JSON.stringify(defaultsOf(game)), game);
   })();
+  require('./alibis-seed').seedAlibis(db);
 }
 
 module.exports = {

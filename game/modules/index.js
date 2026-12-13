@@ -9,4 +9,5 @@
 
 module.exports = {
   foulard: require('./foulard'),
+  alibi: require('./alibi'),
 };

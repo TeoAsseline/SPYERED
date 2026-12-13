@@ -168,6 +168,7 @@ app.use('/api/sessions', sessionRoutes.sessions);
 app.use('/api/notifications', sessionRoutes.notifications);
 app.use('/api/push', sessionRoutes.push);
 app.use('/api/games', sessionRoutes.games);
+app.use('/api/alibis', require('./routes/alibis'));
 
 // ── Directeur de l'Agence (admin) ────────────────────────────────
 app.use('/admin', require('./routes/admin').createAdminRouter({
@@ -186,6 +187,7 @@ app.get('/connexion', page('connexion.html'));
 app.get('/compte', requireLogin, page('compte.html'));
 app.get('/app', requireLogin, page('app.html'));
 app.get('/partie/:code', requireLogin, page('partie.html'));
+app.get('/alibis', requireLogin, page('alibis.html'));
 app.get('/hors-ligne', page('hors-ligne.html'));
 
 // ── 404 / erreurs ────────────────────────────────────────────────
