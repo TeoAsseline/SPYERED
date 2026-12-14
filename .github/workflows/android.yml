@@ -63,13 +63,24 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # Le SDK Android est préinstallé sur les runners Ubuntu de GitHub ($ANDROID_HOME, avec sdkmanager) :
-      # Bubblewrap y ajoute lui-même les build-tools qui lui manquent.
+      # Le SDK Android est préinstallé sur les runners Ubuntu de GitHub ($ANDROID_HOME), mais Bubblewrap cherche
+      # sdkmanager dans <SDK>/bin (sa propre disposition) et non dans cmdline-tools/latest/bin : on lui crée ce
+      # lien. On installe aussi d'avance les build-tools et la plateforme qu'il utilise (36.1.0 / android-36 pour
+      # Bubblewrap 1.28.1), pour qu'il ne pose aucune question.
+      - name: SDK Android
+        run: |
+          [ -d "$ANDROID_HOME/cmdline-tools/latest/bin" ] || { echo "sdkmanager introuvable sous $ANDROID_HOME"; exit 1; }
+          ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/bin" 2>/dev/null \
+            || sudo ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/bin"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"     # chemin réel (le lien bin/ sert à Bubblewrap)
+          yes | "$SDKM" --licenses >/dev/null || true
+          "$SDKM" --install "build-tools;36.1.0" "platforms;android-36" "platform-tools" >/dev/null \
+            || sudo "$SDKM" --install "build-tools;36.1.0" "platforms;android-36" "platform-tools" >/dev/null
+          ls "$ANDROID_HOME/build-tools"
+          [ -x "$ANDROID_HOME/build-tools/36.1.0/apksigner" ] || { echo "build-tools 36.1.0 absents"; exit 1; }
+
       - name: Bubblewrap
         run: |
-          [ -d "$ANDROID_HOME" ] || { echo "SDK Android introuvable (ANDROID_HOME=$ANDROID_HOME)"; exit 1; }
-          ls "$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           npm install -g @bubblewrap/cli@1.28.1
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
