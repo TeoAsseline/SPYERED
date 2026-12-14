@@ -9,6 +9,7 @@ on:
       - '**.md'
       - 'docs/**'
       - 'android/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 # Deux déploiements ne doivent jamais se croiser sur le serveur.

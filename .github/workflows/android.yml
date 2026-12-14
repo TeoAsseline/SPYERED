@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Version
         id: v
@@ -54,19 +54,22 @@ jobs:
         run: |
           [ -n "$KS" ] && [ -n "$KSP" ] && [ -n "$KP" ] || { echo "Secrets ANDROID_* manquants : voir docs/ANDROID.md"; exit 1; }
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
+      # Le SDK Android est préinstallé sur les runners Ubuntu de GitHub ($ANDROID_HOME, avec sdkmanager) :
+      # Bubblewrap y ajoute lui-même les build-tools qui lui manquent.
       - name: Bubblewrap
         run: |
+          [ -d "$ANDROID_HOME" ] || { echo "SDK Android introuvable (ANDROID_HOME=$ANDROID_HOME)"; exit 1; }
+          ls "$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           npm install -g @bubblewrap/cli@1.28.1
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
