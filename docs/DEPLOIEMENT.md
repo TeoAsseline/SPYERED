@@ -26,8 +26,9 @@ Les commandes VPS se lancent en `root` (`ssh debian@51.210.13.237` puis `sudo -i
 
 ### 1. DNS (OVH)
 
-Enregistrement `A` : sous-domaine `spyered` (le nom seul) → `51.210.13.237`. Attendre que
-`dig +short spyered.teoasseline.fr` réponde l'adresse.
+Enregistrement `CNAME` (comme les autres apps) : sous-domaine `spyered` (le nom seul) → `teoasseline.fr.`
+(avec le point final). Seul `teoasseline.fr` porte l'adresse du VPS : un changement d'IP ne se fait qu'à un endroit.
+Attendre que `dig +short spyered.teoasseline.fr` réponde `teoasseline.fr.` puis `51.210.13.237`.
 
 ### 2. Cloner et installer
 
