@@ -117,6 +117,8 @@ test('lancement, vues privées, actions, fin', () => {
   engine.join(a, s.code);
   engine.join(b, s.code);
 
+  const real = modules.dossier;            // un jeu sans module ne se lance pas
+  delete modules.dossier;
   assert.throws(() => engine.start(host, s.code), { code: 'nomodule' });
   modules.dossier = fake;
   try {
@@ -165,7 +167,7 @@ test('lancement, vues privées, actions, fin', () => {
     const types = db.prepare('SELECT type FROM session_events WHERE session_id = ? ORDER BY id').all(fresh.id).map(r => r.type);
     assert.deepEqual(types.filter(t => ['create', 'start', 'finish'].includes(t)), ['create', 'start', 'finish']);
   } finally {
-    delete modules.dossier;
+    modules.dossier = real;
   }
 });
 

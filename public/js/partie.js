@@ -28,6 +28,8 @@
       return r.data;
     },
     confirm: (title, text, ok) => confirmDialog(title, text, ok),
+    error: text => { showAlert(msg, text); if (window.Spy.sound) window.Spy.sound.play('denied'); },
+    code,
     name: id => { const p = state && state.players && state.players.find(x => x.id === id); return p ? p.name : 'Agent inconnu'; },
   };
 
@@ -132,8 +134,12 @@
     if (await act(e.currentTarget, '/leave')) location.href = '/app';
   });
   $('#start-btn').addEventListener('click', async e => {
+    const btn = e.currentTarget;
     if (!await confirmDialog('Lancer l’opération ?', 'Plus personne ne pourra rejoindre ensuite.', 'Lancer')) return;
-    await act(e.currentTarget, '/start');
+    // Un module peut préparer le lancement (ex. Dossier Croisé complète son pack avec l'IA).
+    const mod = state && window.Spy.games[state.game];
+    if (mod && mod.beforeStart && !await busy(btn, () => mod.beforeStart(state, gameApi))) return;
+    await act(btn, '/start');
   });
   for (const id of ['#cancel-btn', '#cancel-running-btn']) {
     $(id).addEventListener('click', async e => {

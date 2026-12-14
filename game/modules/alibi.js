@@ -270,6 +270,7 @@ module.exports = {
 
   viewFor(ctx, me, now = Date.now()) {
     const { state, config, session } = ctx;
+    if (!state.duos) return { recap: null };                       // annulée avant le lancement
     const myDuo = (state.duos || []).find(d => d.p1 === me.id || d.p2 === me.id) || null;
     const title = id => { const a = id && library.get(id); return a ? { title: a.title, theme: a.theme } : null; };
     const base = {

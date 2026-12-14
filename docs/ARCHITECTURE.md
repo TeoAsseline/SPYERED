@@ -124,6 +124,32 @@ docs/                  documentation
   membres). Tout l'état vit dans `state_json` : les tables `alibi_duos`, `alibi_rounds`, `alibi_answers` et
   `alibi_chat` restent inutilisées.
 
+## Opération Dossier Croisé (étape 7)
+
+- Module `game/modules/dossier.js`, client `public/js/games/dossier.js`, packs `lib/packs.js`, routes `/api/dossier`
+  (`routes/dossier.js` : génération et complément de pack par Gemini, envoi et consultation des photos).
+- Salon : l'hôte (qui joue) règle la durée (`engine.saveConfig`) et choisit un pack (titre, thème, nombre de fiches,
+  « Déjà joué » d'après `game_sessions.pack_id`) ou « Au hasard ». Un pack trop petit est complété par l'IA juste
+  avant le lancement (`beforeStart` côté client, fiches `generated_extra`). 3 packs de 8 fiches de départ.
+- Lancement : une fiche fictive par joueur (5 critères), boucle de chasse, `knownAtStart` critères de la cible
+  connus (2 par défaut, décision de Téo), 0 à 3 pouvoirs tirés selon leur poids.
+- Désignation : erreur → attente `wrongGuessCooldownMin`, indice au chasseur de l'erreur, contre-espionnage de la
+  personne visée ; succès → mot piège (`game/trap-words.js`, commun avec Foulard Rouge). Déclaration → la cible
+  confirme ou conteste (la déclaration tombe : pas d'arbitre puisque l'hôte joue) ; confirmée d'office après
+  `autoConfirmMin`. Le chasseur hérite de la cible de sa victime avec un nouveau dossier.
+- Horloge : un indice vrai à chacun toutes les `hintEveryMin`, une quête flash à un joueur toutes les
+  `questEveryMin` (table `quest_instances`) : morpion et décryptage joués côté serveur (`game/minigames.js`),
+  photo ou défi libre validés sur l'honneur ou par un autre joueur tiré au sort (accepté d'office après 5 min).
+  Échec ou temps écoulé : un trait du joueur révélé à son chasseur. Récompenses : indice, pouvoir débloqué,
+  attentes remises à zéro.
+- Pouvoirs : briques `EFFECTS` de `db/catalog.js` (faux indice, révélation forcée choisie par la cible en 3 min,
+  contre-espionnage, indice en plus, contre-filature, bouclier).
+- Fin : `finalists` survivants (tous premiers) ou heure prévue (survivants classés par éliminations, décision de
+  Téo), puis les éliminés du dernier au premier tombé. Le récapitulatif révèle toutes les fiches et les faux indices.
+- Carnet de notes : table `player_notes`, enregistrement automatique. Tout le reste vit dans `state_json` ;
+  `dossier_assignments`, `dossier_contracts` et `player_powers` restent inutilisées, `dossier_guesses`,
+  `power_uses` et `quest_instances` servent de journal.
+
 ## Modèle de données
 
 Schéma complet : `db/migrations/001_schema.sql` (validé par Téo le 2026-12-12).
@@ -158,7 +184,7 @@ Relations principales :
 | 4 | Moteur de sessions commun : salons, socket.io, reprise, notifications et Web Push | ✅ |
 | 5 | Jeu 1 : Protocole Foulard Rouge | ✅ |
 | 6 | Jeu 2 : Alibi | ✅ |
-| 7 | Jeu 3 : Opération Dossier Croisé | à faire |
+| 7 | Jeu 3 : Opération Dossier Croisé | ✅ |
 | 8 | Solo V1 | à faire |
 | 9 | APK Android (TWA) | à faire |
 | 10 | Mise en ligne : deploy.sh, workflow, VPS | à faire |

@@ -89,7 +89,20 @@ Référence commune : `../STANDARDS.md` (NIST SP 800-63B-4, OWASP ASVS 5).
   une adresse confirmée et un limiteur dédié ; les textes sont validés (longueurs, pas de `<` `>` dans les titres)
   et toujours échappés à l'affichage.
 
+## Opération Dossier Croisé
+
+- Un joueur ne reçoit que sa fiche et les critères de sa cible obtenus en jeu : jamais son nom de code, son
+  identifiant, ni la fiche d'un autre, ni l'identité de son chasseur. Le drapeau « faux » du Brouilleur reste côté
+  serveur (notifications `is_fake`) jusqu'au récapitulatif. Le code du décryptage n'est envoyé qu'une fois fini.
+- Photos des quêtes : corps binaire limité à 8 Mo et 6 envois par minute, réencodées par sharp (refus de ce qui
+  n'est pas une image, métadonnées GPS et appareil retirées), visibles par leur auteur et leur validateur seulement
+  (`Cache-Control: no-store`), rangées hors de `public/`, effacées en fin de partie et par la purge horaire.
+- Mini-jeux joués côté serveur : le client n'envoie que ses coups.
+
 ## Volontairement accepté
+
+- **Contestation à Dossier Croisé** : sans arbitre (l'hôte joue), une cible peut contester à tort ; elle reste
+  en jeu et son chasseur garde son mot piège. Décision de Téo (validation par la cible).
 
 - **Adresse non confirmée** : un compte peut se connecter et rejoindre une partie avant de confirmer
   son adresse (pour ne pas bloquer quelqu'un en pleine soirée). Créer une partie et utiliser l'IA

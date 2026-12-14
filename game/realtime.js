@@ -98,7 +98,11 @@ function attach(server, { sessionMiddleware, allowedOrigins, prod }) {
   const timers = new Map();
   engine.on('changed', sessionId => {
     if (timers.has(sessionId)) return;
-    timers.set(sessionId, setTimeout(() => { timers.delete(sessionId); broadcast(sessionId); }, THROTTLE_MS));
+    // Une erreur de vue d'un jeu ne doit jamais faire tomber le serveur (promesse rejetée non gérée).
+    timers.set(sessionId, setTimeout(() => {
+      timers.delete(sessionId);
+      broadcast(sessionId).catch(err => console.error('  ⚠️  Diffusion de la partie ' + sessionId + ' :', err.message));
+    }, THROTTLE_MS));
   });
 
   engine.on('notify', n => { deliver(n).catch(err => console.error('  ⚠️  Notification :', err.message)); });

@@ -17,15 +17,13 @@
 const crypto = require('crypto');
 const { db } = require('../../db/connection');
 const { EngineError } = require('../errors');
+const { drawWord } = require('../trap-words');
 
 const TZ = process.env.GAME_TZ || 'Europe/Paris';
 const MAX_TRUCES = 6;
 const HINT_MAX = 300;
-// Mots de secours si l'Agence n'a aucun mot piège actif.
-const FALLBACK_WORDS = ['parapluie', 'kangourou', 'trampoline', 'moustache', 'saxophone', 'boussole', 'pistache', 'igloo'];
 
 const Q = {
-  words: db.prepare('SELECT word FROM trap_words WHERE enabled = 1'),
   eliminate: db.prepare("UPDATE session_players SET status = 'eliminated', eliminated_at = ?, eliminated_by = ? WHERE id = ? AND status = 'alive'"),
   rank: db.prepare('UPDATE session_players SET final_rank = ?, score = ? WHERE id = ?'),
   hints: db.prepare(`SELECT id, title, body, created_at FROM notifications
@@ -44,17 +42,6 @@ function allowedModes(config) {
   if (config.modes === 'poison') return ['poison'];
   if (config.modes === 'password') return ['password'];
   return ['poison', 'password'];
-}
-
-/** Mot piège pas encore servi dans cette partie (sinon n'importe lequel). */
-function drawWord(state) {
-  const all = Q.words.all().map(r => r.word);
-  const pool = all.length ? all : FALLBACK_WORDS;
-  const used = new Set(state.usedWords || []);
-  const fresh = pool.filter(w => !used.has(w));
-  const word = pick(fresh.length ? fresh : pool);
-  state.usedWords = [...used, word].slice(-500);
-  return word;
 }
 
 function newMission(config, state) {

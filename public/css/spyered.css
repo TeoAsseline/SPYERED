@@ -644,3 +644,38 @@ ol.players { counter-reset: none; }
 .q-row { display: grid; gap: 0.4rem; padding: 0.7rem; border: 1px solid var(--acier); border-radius: 8px; }
 .q-row__head { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; }
 .q-row__head::before { counter-increment: q; content: "Q" counter(q); font: 700 0.75rem/1 var(--font-mono); color: var(--argent); }
+
+/* ── Opération Dossier Croisé (étape 7) ──────────────────────────── */
+.tabs--3 { grid-template-columns: repeat(3, 1fr); }
+.dossier .traits { display: grid; grid-template-columns: minmax(90px, auto) 1fr; gap: 0.45rem 0.9rem; margin: 0.75rem 0 1rem;
+  font-family: var(--font-sans); font-size: 0.98rem; }
+.traits dt { font: 600 0.7rem/1.6 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--argent); }
+.traits dd { margin: 0; color: var(--blanc); overflow-wrap: anywhere; }
+.traits .unknown { color: var(--argent); opacity: 0.6; letter-spacing: 0.2em; }
+.wanted { padding: 0.75rem 0.9rem; border: 1px dashed var(--rouge); border-radius: var(--r-md); background: rgba(225, 29, 72, 0.04); }
+.dossier-card__name { margin: 0.25rem 0 0; font-size: 1.4rem; font-weight: 800; color: var(--blanc); }
+.hunt { display: grid; gap: 0.6rem; }
+.hunt .select { flex: 2 1 180px; }
+.powers { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.power { display: grid; gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--acier); border-radius: 8px; }
+.alerts { display: grid; gap: 0.75rem; border-color: var(--rouge); }
+.alert-box { display: grid; gap: 0.5rem; }
+.alert-box + .alert-box { border-top: 1px dashed var(--acier); padding-top: 0.75rem; }
+.alert-box p { margin: 0; }
+.quest-photo { max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid var(--acier); justify-self: start; }
+.quest-zone { border-color: var(--rouge); box-shadow: 0 0 0 1px var(--rouge-voile); }
+.ttt { display: grid; grid-template-columns: repeat(3, minmax(64px, 88px)); gap: 0.4rem; margin: 0.75rem 0; }
+.ttt__cell { aspect-ratio: 1; border: 1px solid var(--acier); border-radius: 8px; background: var(--noir); color: var(--blanc);
+  font-size: 2rem; font-weight: 800; cursor: pointer; }
+.ttt__cell:hover:not(:disabled) { border-color: var(--rouge); }
+.ttt__cell.is-x { color: var(--radar); }
+.ttt__cell.is-o { color: var(--rouge-vif); }
+.ttt__cell:disabled { cursor: default; }
+.decrypt-tries { margin: 0.5rem 0; padding-left: 1.4rem; display: grid; gap: 0.2rem; letter-spacing: 0.1em; }
+.decrypt-form .input { flex: 1 1 120px; letter-spacing: 0.3em; }
+.file-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.intel li.is-old { opacity: 0.55; }
+.intel li .badge { margin-right: 0.25rem; }
+.recap-chars { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
+.recap-chars li { padding: 0.6rem 0.8rem; border: 1px solid var(--acier); border-radius: 8px; }

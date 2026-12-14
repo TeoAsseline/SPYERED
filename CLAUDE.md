@@ -65,6 +65,9 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 | Protocole Foulard Rouge (boucle, éliminations, Directeur, trêves, indices) | `game/modules/foulard.js`, client `public/js/games/foulard.js` |
 | Alibi (duos, appariements des 3 phases, lecture, console des investigateurs, scores) | `game/modules/alibi.js`, client `public/js/games/alibi.js` |
 | Bibliothèque d'alibis (validation, IA, « déjà joué »), API `/api/alibis`, atelier `/alibis`, alibis de départ | `lib/alibis.js`, `routes/alibis.js`, `public/alibis.html` + `js/alibis.js`, `db/alibis-seed.js` |
+| Opération Dossier Croisé (boucle, fiches, désignation, mot piège, indices, quêtes, pouvoirs, fins) | `game/modules/dossier.js`, client `public/js/games/dossier.js` |
+| Packs de personnages, photos des quêtes, routes IA et photo (`/api/dossier`), packs de départ | `lib/packs.js`, `lib/quest-photos.js`, `routes/dossier.js`, `db/packs-seed.js` |
+| Mini-jeux côté serveur (morpion contre Spy, décryptage), mots pièges | `game/minigames.js`, `game/trap-words.js` |
 | Temps réel socket.io (pousse les vues, jamais d'action), livraison des notifications | `game/realtime.js` |
 | API parties, notifications, Web Push, jeux du QG | `routes/sessions.js` ; push `lib/push.js` ; page `public/partie.html` + `js/partie.js` ; socket côté client `js/live.js` |
 | Colonnes ajoutées après coup (SQLite n'a pas `ADD COLUMN IF NOT EXISTS`) | `COLUMNS` dans `db/database.js` |

@@ -44,12 +44,16 @@ const RULES = {
   ],
   dossier: [
     { key: 'durationMin', label: 'Durée par défaut', type: 'int', default: 120, min: 30, max: 480, unit: 'min' },
+    { key: 'knownAtStart', label: 'Critères de la cible connus au départ', type: 'int', default: 2, min: 0, max: 4,
+      help: 'Les autres critères arrivent par les indices, les quêtes et les pouvoirs.' },
     { key: 'hintEveryMin', label: 'Un indice toutes les', type: 'int', default: 15, min: 5, max: 120, unit: 'min' },
     { key: 'quests', label: 'Quêtes flash', type: 'bool', default: true },
     { key: 'questEveryMin', label: 'Une quête toutes les', type: 'int', default: 20, min: 5, max: 120, unit: 'min' },
     { key: 'powers', label: 'Pouvoirs spéciaux', type: 'bool', default: true },
     { key: 'powersPerPlayer', label: 'Pouvoirs par joueur', type: 'int', default: 1, min: 0, max: 3 },
     { key: 'wrongGuessCooldownMin', label: 'Attente après une erreur de cible', type: 'int', default: 5, min: 0, max: 60, unit: 'min' },
+    { key: 'autoConfirmMin', label: 'Élimination confirmée d’office après', type: 'int', default: 10, min: 0, max: 60, unit: 'min',
+      help: 'Si la cible ne répond pas. 0 : jamais. Une contestation annule la déclaration (pas d’arbitre : l’hôte joue).' },
     { key: 'finalists', label: 'Survivants à la fin', type: 'int', default: 2, min: 1, max: 4 },
     { key: 'aiPacks', label: 'Génération de packs par l’IA', type: 'bool', default: true },
   ],
@@ -229,6 +233,7 @@ function seedCatalog(db) {
     for (const game of Object.keys(RULES)) config.run(JSON.stringify(defaultsOf(game)), game);
   })();
   require('./alibis-seed').seedAlibis(db);
+  require('./packs-seed').seedPacks(db);
 }
 
 module.exports = {

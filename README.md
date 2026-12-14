@@ -9,7 +9,7 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 6 (Alibi)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications, Protocole Foulard Rouge et Alibi (avec l'atelier d'alibis) sont en place. Dossier Croisé et le solo arrivent aux étapes 7 et 8.
+> État : **étape 7 (Opération Dossier Croisé)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications et les trois jeux multijoueurs (Protocole Foulard Rouge, Alibi, Opération Dossier Croisé) sont en place. Le solo arrive à l'étape 8.
 > L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack
@@ -64,7 +64,7 @@ npm run dev               # http://localhost:7800, rechargement automatique
 ## Déploiement et sauvegardes
 
 Le déploiement automatique (GitHub Actions puis `deploy.sh` sur le VPS) sera mis en place à l'étape 10.
-La base de production (`data/`) n'est jamais versionnée ; elle sera sauvegardée avant chaque déploiement.
+La base de production (`data/`) n'est jamais versionnée ; elle sera sauvegardée avant chaque déploiement. Les photos des quêtes flash vivent à côté d'elle (`data/quests/`) et sont effacées en fin de partie.
 
 Le temps réel passe par WebSocket : le reverse proxy Apache doit relayer `/socket.io/` en `ws://`
 (`mod_proxy_wstunnel`, règle `RewriteCond %{HTTP:Upgrade} websocket`), comme pour MenQuizz.

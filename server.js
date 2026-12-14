@@ -49,6 +49,7 @@ const { TURNSTILE_ENABLED } = require('./lib/turnstile');
 const { rateLimit } = require('./lib/rate-limit');
 const { loadUser, requireLogin, sameOrigin } = require('./middleware/auth');
 const users = require('./db/users');
+const questPhotos = require('./lib/quest-photos');
 const authRouter = require('./routes/auth');
 const stats = require('./lib/stats');
 const security = require('./lib/security-check');
@@ -169,6 +170,7 @@ app.use('/api/notifications', sessionRoutes.notifications);
 app.use('/api/push', sessionRoutes.push);
 app.use('/api/games', sessionRoutes.games);
 app.use('/api/alibis', require('./routes/alibis'));
+app.use('/api/dossier', require('./routes/dossier'));
 
 // ── Directeur de l'Agence (admin) ────────────────────────────────
 app.use('/admin', require('./routes/admin').createAdminRouter({
@@ -207,6 +209,7 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 function purge() {
   const n = users.purge();
   if (n) console.log('  🧹  ' + n + ' compte(s) jamais confirmé(s) supprimé(s) après 7 jours.');
+  try { questPhotos.purgeEnded(); } catch (err) { console.error('  ⚠️  purge des photos :', err.message); }
 }
 purge();
 setInterval(purge, 60 * 60_000).unref();

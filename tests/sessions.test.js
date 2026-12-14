@@ -38,7 +38,7 @@ test('jeux disponibles ; créer exige une adresse confirmée', async () => {
   const { c } = await registerAndLogin(srv.url, 'hote_jeux');
   const g = await c.get('/api/games');
   assert.deepEqual(g.data.games.map(x => x.code), ['foulard', 'alibi', 'dossier', 'solo']);
-  assert.deepEqual(g.data.games.filter(x => x.playable).map(x => x.code), ['foulard', 'alibi']);
+  assert.deepEqual(g.data.games.filter(x => x.playable).map(x => x.code), ['foulard', 'alibi', 'dossier']);
 
   // Compte non confirmé : connecté, mais pas de création.
   const u = client(srv.url);
@@ -92,11 +92,11 @@ test('salon en direct : rejoindre, liste poussée, retrait, annulation, notifica
   const mine = await p2.c.get('/api/sessions');
   assert.equal(mine.data.sessions[0].code, code);
 
-  // Seul l'hôte lance, retire, annule ; lancer sans module est refusé proprement.
+  // Seul l'hôte lance, retire, annule ; lancer à 3 (il en faut 4) est refusé proprement.
   assert.equal((await p1.c.post('/api/sessions/' + code + '/start')).status, 403);
   const start = await host.c.post('/api/sessions/' + code + '/start');
   assert.equal(start.status, 409);
-  assert.equal(start.data.code, 'nomodule');
+  assert.equal(start.data.code, 'notenough');
 
   // Retrait : la notification arrive au retiré par son socket.
   const s2 = await connect(p2.c);

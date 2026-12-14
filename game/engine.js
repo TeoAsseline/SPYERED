@@ -18,7 +18,8 @@
  *     onLeave(ctx, player)          → facultatif, un joueur quitte une partie en cours
  *   ctx = { session, config, players, engine, state } ; le moteur relit tout en base à chaque appel.
  *   Aides : engine.saveState(sessionId, obj), engine.savePlayerState(playerId, obj),
- *   engine.notify(...) (envoyée seulement si la transaction aboutit), engine.log(...), engine.finish(...).
+ *   engine.saveConfig(sessionId, obj) (au salon), engine.notify(...) (envoyée seulement si la transaction
+ *   aboutit), engine.log(...), engine.finish(...).
  */
 'use strict';
 
@@ -66,6 +67,7 @@ const Q = {
   hostedRecent: db.prepare('SELECT COUNT(*) AS n FROM game_sessions WHERE host_user_id = ? AND created_at > ?'),
   userName: db.prepare('SELECT username FROM users WHERE id = ?'),
   saveState: db.prepare('UPDATE game_sessions SET state_json = ? WHERE id = ?'),
+  saveConfig: db.prepare("UPDATE game_sessions SET config_json = ? WHERE id = ? AND status = 'lobby'"),
   savePlayerState: db.prepare('UPDATE session_players SET state_json = ? WHERE id = ?'),
 };
 
@@ -107,6 +109,8 @@ class Engine extends EventEmitter {
   }
 
   saveState(sessionId, state) { Q.saveState.run(JSON.stringify(state), sessionId); }
+  /** Règles propres à une partie, modifiables au salon seulement (ex. durée choisie par l'hôte). */
+  saveConfig(sessionId, config) { Q.saveConfig.run(JSON.stringify(config), sessionId); }
   savePlayerState(playerId, state) { Q.savePlayerState.run(JSON.stringify(state), playerId); }
 
   /**
