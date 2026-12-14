@@ -44,6 +44,7 @@ npm run dev               # http://localhost:7800, rechargement automatique
 | `PWNED_CHECK` | non | `false` coupe la vérification des mots de passe ayant fuité (tests hors ligne) | `true` |
 | `EMAIL_DNS_CHECK` | non | `false` coupe la vérification MX des adresses (tests hors ligne) | `true` |
 | `GEMINI_API_KEY` | non | Clé Gemini ; se saisit plutôt dans l'admin (chiffrée en base). Si définie ici, elle est prioritaire | — |
+| `GEMINI_IP_FAMILY` | non | Joindre Gemini en IPv4 (`4`, défaut), IPv6 (`6`) ou au choix du système (`0`). Google refuse l'IPv6 du VPS OVH (page 403 générique) | `4` |
 | `SECURITY_NPM_AUDIT` | non | `false` : `/admin/securite` ne lance pas `npm audit` (tests hors ligne) | `true` |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | non | Clés Web Push. Absentes : générées au premier démarrage et gardées en base (privée chiffrée avec `TOTP_ENC_KEY`) | — |
 | `VAPID_SUBJECT` | non | Contact annoncé aux services push (`mailto:` ou URL du site) | `https://spyered.teoasseline.fr` |
