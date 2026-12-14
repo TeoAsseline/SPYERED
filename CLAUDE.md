@@ -4,7 +4,7 @@ Ce qu'un agent doit savoir avant de toucher au code de SPYERED. Tout est en fran
 
 ## ⚠️ Règles
 
-- **Un push sur `main` déploiera en production** dès que le workflow existera (étape 10).
+- **Un push sur `main` déploie en production** (`.github/workflows/deploy.yml` → `deploy.sh`, voir `docs/DEPLOIEMENT.md`).
   Téo autorise les commits sur `main` pour ce dépôt, mais **demander avant tout push**.
 - Avancer **étape par étape** : chaque étape est validée par Téo avant de passer à la suivante.
 - Jamais de tâche à moitié : chaque commit laisse l'app qui démarre et des tests qui passent.
@@ -74,4 +74,5 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 | Temps réel socket.io (pousse les vues, jamais d'action), livraison des notifications | `game/realtime.js` |
 | API parties, notifications, Web Push, jeux du QG | `routes/sessions.js` ; push `lib/push.js` ; page `public/partie.html` + `js/partie.js` ; socket côté client `js/live.js` |
 | Colonnes ajoutées après coup (SQLite n'a pas `ADD COLUMN IF NOT EXISTS`) | `COLUMNS` dans `db/database.js` |
+| Déploiement (script VPS, workflow, pm2, vhost Apache, retour arrière) | `deploy.sh`, `.github/workflows/deploy.yml`, `ecosystem.config.js`, `docs/DEPLOIEMENT.md` |
 | Tests | `tests/` (faux serveur Gemini dans `tests/admin.test.js`, faux module de jeu dans `tests/engine.test.js`) |

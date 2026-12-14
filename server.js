@@ -118,7 +118,10 @@ app.get(['/health', '/api/health'], (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!local) return res.json({ ok: true });
   const live = db.prepare("SELECT COUNT(*) AS n FROM game_sessions WHERE status IN ('lobby', 'running', 'paused')").get().n;
-  res.json({ ok: true, uptime: Math.round(process.uptime()), commit: COMMIT, activeSessions: live, ...realtime.liveStats() });
+  // runningSessions : parties lancées (deploy.sh attend qu'elles soient finies, ou que plus personne ne soit connecté).
+  const running = db.prepare("SELECT COUNT(*) AS n FROM game_sessions WHERE status = 'running'").get().n;
+  res.json({ ok: true, uptime: Math.round(process.uptime()), commit: COMMIT, activeSessions: live, runningSessions: running,
+    ...realtime.liveStats() });
 });
 
 // ── Fichiers statiques (avant les sessions : un fichier n'a pas besoin de session) ──

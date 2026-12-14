@@ -211,4 +211,4 @@ Relations principales :
 | 7 | Jeu 3 : Opération Dossier Croisé | ✅ |
 | 8 | Solo V1 | ✅ |
 | 9 | APK Android (TWA) | ✅ |
-| 10 | Mise en ligne : deploy.sh, workflow, VPS | à faire |
+| 10 | Mise en ligne : deploy.sh, workflow, VPS | ✅ (code) — mise en ligne avec Téo |

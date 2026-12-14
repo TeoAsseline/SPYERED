@@ -9,7 +9,7 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 9 (application Android)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications, les trois jeux multijoueurs, le solo et l'APK Android (TWA, construit par GitHub Actions, voir [docs/ANDROID.md](docs/ANDROID.md)) sont en place. Reste la mise en ligne (étape 10).
+> État : **étape 10 (mise en ligne)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications, les trois jeux multijoueurs, le solo et l'APK Android (TWA, construit par GitHub Actions, voir [docs/ANDROID.md](docs/ANDROID.md)) sont en place. Le déploiement automatique est prêt (voir [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)).
 > L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack
@@ -66,8 +66,10 @@ npm run dev               # http://localhost:7800, rechargement automatique
 
 ## Déploiement et sauvegardes
 
-Le déploiement automatique (GitHub Actions puis `deploy.sh` sur le VPS) sera mis en place à l'étape 10.
-La base de production (`data/`) n'est jamais versionnée ; elle sera sauvegardée avant chaque déploiement. Les photos des quêtes flash vivent à côté d'elle (`data/quests/`) et sont effacées en fin de partie.
+**Un push sur `main` déploie** : GitHub Actions lance la vérification (`npm run check`, `npm test`), puis `deploy.sh`
+sur le VPS (attente des parties en cours, copie de la base, mise à jour, contrôle de santé, retour arrière
+automatique). Première mise en ligne, secrets et retour arrière manuel : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
+La base de production (`data/`) n'est jamais versionnée ; `deploy.sh` la copie dans `backups/` avant chaque déploiement. Les photos des quêtes flash vivent à côté d'elle (`data/quests/`) et sont effacées en fin de partie.
 
 Le temps réel passe par WebSocket : le reverse proxy Apache doit relayer `/socket.io/` en `ws://`
 (`mod_proxy_wstunnel`, règle `RewriteCond %{HTTP:Upgrade} websocket`), comme pour MenQuizz.
