@@ -14,10 +14,9 @@
 <body class="app">
   <header class="app-header">
     <a class="brand" href="/app"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
-    <a class="linkbtn" href="/app">Retour au QG</a>
   </header>
 
-  <main class="app-main solo">
+  <main class="app-main app-main--wide solo">
     <div class="alert" id="msg" hidden role="alert"></div>
     <p class="muted" id="loading">Ouverture du dossier…</p>
 
@@ -93,6 +92,8 @@
       </div>
     </form>
   </dialog>
+
+  {{APP_NAV}}
 
   <script src="/js/common.js"></script>
   <script src="/js/sound.js"></script>

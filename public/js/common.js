@@ -91,5 +91,18 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { /* facultatif */ }));
   }
 
-  window.Spy = Object.assign(window.Spy || {}, { esc, $, $$, api, showAlert, hideAlert, toast, busy, formData, params, formatDate });
+  // Compte connecté (une seule requête par page, partagée par les scripts qui en ont besoin).
+  let mePromise = null;
+  const me = () => (mePromise = mePromise || api('GET', '/api/auth/me').then(r => (r.ok && r.data.user) || null));
+
+  // Navigation de l'app (barre du bas, barre latérale sur ordinateur) : lien actif, lien admin.
+  const nav = document.querySelector('.app-nav');
+  if (nav) {
+    for (const a of nav.querySelectorAll('[data-match]')) {
+      if (a.dataset.match.split(' ').some(p => location.pathname === p || location.pathname.startsWith(p + '/'))) a.setAttribute('aria-current', 'page');
+    }
+    me().then(u => { const admin = nav.querySelector('#tab-admin'); if (admin && u) admin.hidden = !u.isAdmin; });
+  }
+
+  window.Spy = Object.assign(window.Spy || {}, { esc, $, $$, api, showAlert, hideAlert, toast, busy, formData, params, formatDate, me });
 })();

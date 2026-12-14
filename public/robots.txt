@@ -1,11 +1,15 @@
-# SPYERED — seul l'accueil (le site vitrine) mérite d'être indexé.
+# SPYERED — le site vitrine (accueil, pages des jeux, FAQ) est indexé.
 # Le reste est l'application elle-même, derrière un compte.
 
 User-agent: *
-Allow: /$
+Allow: /
 Disallow: /app
 Disallow: /compte
 Disallow: /connexion
+Disallow: /partie/
+Disallow: /alibis
+Disallow: /solo
+Disallow: /admin
 Disallow: /lien/
 Disallow: /hors-ligne
 Disallow: /api/

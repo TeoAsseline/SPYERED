@@ -18,7 +18,8 @@
     <a class="avatar" href="/compte" id="avatar" aria-label="Mon dossier d'agent">?</a>
   </header>
 
-  <main class="app-main">
+  <main class="app-main app-main--wide app-main--split">
+    <div class="col-main">
     <!-- Briefing de Spy -->
     <section class="spy" aria-live="polite">
       <img class="spy__avatar eye-pulse" src="/img/logo-mark.svg" alt="" width="72" height="72">
@@ -82,7 +83,9 @@
       </div>
       <p class="form__hint"><a href="/alibis">Atelier d'alibis</a> : écris tes propres alibis pour le jeu Alibi.</p>
     </section>
+    </div>
 
+    <aside class="col-side">
     <!-- Transmissions (notifications) -->
     <section class="dossier" id="inbox">
       <div class="dossier__head">
@@ -90,6 +93,7 @@
         <button class="linkbtn" type="button" id="inbox-read" hidden>Tout marquer lu</button>
       </div>
       <ul class="inbox" id="inbox-list"><li class="empty">Aucune transmission pour l'instant.</li></ul>
+      <button class="linkbtn inbox-more" type="button" id="inbox-more" hidden>Voir les transmissions plus anciennes</button>
       <div class="push-box" id="push-box" hidden>
         <p class="muted" id="push-text">Reçois les indices et les alertes même téléphone en poche.</p>
         <button class="btn" type="button" id="push-btn">Activer les notifications</button>
@@ -102,6 +106,7 @@
       <p class="muted">Ajoute l'app à ton écran d'accueil : elle s'ouvre en plein écran, comme une vraie application.</p>
       <button class="btn btn--primary" type="button" id="install-btn">Installer</button>
     </section>
+    </aside>
   </main>
 
   <dialog class="modal" id="create">
@@ -121,20 +126,7 @@
     </form>
   </dialog>
 
-  <nav class="tabbar" aria-label="Navigation de l'app">
-    <a href="/app" aria-current="page">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>
-      QG
-    </a>
-    <a href="/compte">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c1-2 2.6-3 4.5-3s3.5 1 4.5 3"/></svg>
-      Dossier
-    </a>
-    <a href="/admin" id="tab-admin" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M12 9v6"/></svg>
-      Agence
-    </a>
-  </nav>
+  {{APP_NAV}}
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/js/common.js"></script>

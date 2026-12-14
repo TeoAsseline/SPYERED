@@ -11,22 +11,22 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/spyered.css">
 </head>
-<body>
-  <main class="page">
-    <div class="wide">
-      <header class="topbar">
-        <a class="brand" href="/app"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
-        <button class="btn btn--ghost" type="button" id="logout">Déconnexion</button>
-      </header>
+<body class="app">
+  <header class="app-header">
+    <a class="brand" href="/app"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+    <button class="btn btn--ghost btn--sm" type="button" id="logout">Déconnexion</button>
+  </header>
 
-      <div class="alert" id="msg" hidden role="alert"></div>
+  <main class="app-main app-main--wide app-main--split app-main--halves">
+      <div class="alert span-all" id="msg" hidden role="alert"></div>
 
       <!-- Adresse non confirmée -->
-      <div class="alert" id="unverified" hidden>
+      <div class="alert span-all" id="unverified" hidden>
         Ton adresse e-mail n'est pas encore confirmée : tu peux rejoindre une partie, mais pas en créer.
         <button class="linkbtn" type="button" id="resend">Renvoyer le lien</button>
       </div>
 
+      <div class="col-main">
       <!-- Dossier de l'agent -->
       <section class="dossier">
         <div class="dossier__head">
@@ -64,6 +64,9 @@
         <ul class="history" id="history"></ul>
       </section>
 
+      </div>
+
+      <div class="col-side">
       <!-- Sécurité -->
       <section class="dossier section" id="securite">
         <h2>Mot de passe</h2>
@@ -168,8 +171,11 @@
           <button class="btn btn--ghost" type="submit">Supprimer définitivement</button>
         </form>
       </section>
-    </div>
+      </div>
   </main>
+
+  {{APP_NAV}}
+
   <script src="/js/common.js"></script>
   <script src="/js/sound.js"></script>
   <script src="/js/compte.js"></script>

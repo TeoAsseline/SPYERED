@@ -17,7 +17,7 @@
     <span class="live-dot" id="live-dot" title="Liaison avec l'Agence" aria-label="Hors ligne"></span>
   </header>
 
-  <main class="app-main">
+  <main class="app-main app-main--game">
     <div class="alert" id="msg" hidden role="alert"></div>
 
     <!-- Chargement -->
@@ -95,6 +95,8 @@
       </div>
     </form>
   </dialog>
+
+  {{APP_NAV}}
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/js/common.js"></script>

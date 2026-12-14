@@ -39,7 +39,8 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
   l'IA exige `requireVerified` (décision de Téo).
 - Dates en millisecondes (`Date.now()`), JSON stocké en `TEXT`.
 - Charte : variables CSS dans `public/css/spyered.css` (`--noir`, `--anthracite`, `--acier`, `--blanc`,
-  `--argent`, `--rouge`, `--sang`, `--radar`). Le logo a une source unique : `scripts/logo.js`.
+  `--argent`, `--rouge`, `--sang`, `--radar`), espacements `--s-1` à `--s-7` ; dans un `.dossier`, les blocs sont
+  espacés automatiquement (ne pas remettre de `margin: 0` sur ses enfants). Le logo a une source unique : `scripts/logo.js`.
 - Le serveur n'envoie à un joueur **que ce qu'il a le droit de voir** (jamais la cible d'un autre,
   un mot piège avant l'heure, un faux indice marqué comme tel, le coupable du solo).
 
@@ -58,6 +59,8 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 | argon2id et politique, TOTP et chiffrement, freins persistés, limiteur, mails | `lib/password.js`, `lib/totp.js`, `lib/throttle.js`, `lib/rate-limit.js`, `lib/mailer.js` |
 | Pages front | `public/*.html` + `public/js/<page>.js`, utilitaires `public/js/common.js` (`Spy.esc`, `Spy.api`…) |
 | Front (pages, CSS, icônes) | `public/` ; vitrine `index.html`, QG `app.html`, sons `js/sound.js`, PWA `sw.js` + `manifest.webmanifest` |
+| Pages publiques indexées (accueil, `/jeux/*`, `/faq`) : liste unique qui sert aux routes et au sitemap | `lib/site.js`, pages `public/jeux/*.html`, `public/faq.html` |
+| Fragments insérés par le rendu (`{{APP_NAV}}`, `{{SITE_HEADER}}`, `{{SITE_FOOTER}}`) : navigation de l'app (barre du bas / latérale), en-tête et pied du site | `public/partials/*.html` (lus au démarrage : redémarrer après modification) |
 | Admin « Directeur de l'Agence » (accès, comptes, jeux, pouvoirs, quêtes, mots, IA, stats, sécurité) | `routes/admin.js` (`/admin`, `/admin/api`), `public/admin.html`, `public/js/admin.js` |
 | Réglages des jeux, briques de pouvoirs et de quêtes, valeurs de départ | `db/catalog.js` (le formulaire admin est généré depuis ce fichier) |
 | Réglages de l'app, clé Gemini chiffrée, appels à l'IA | `lib/settings.js`, `lib/gemini.js` |

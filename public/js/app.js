@@ -135,7 +135,11 @@
       + '<time class="mono">' + esc(formatDate(n.createdAt)) + '</time>'
       + (n.data && typeof n.data.url === 'string' && n.data.url.startsWith('/') ? '</a>' : '</div>') + '</li>').join('')
       : '<li class="empty">Aucune transmission pour l’instant.</li>';
+    // Les 6 dernières seulement ; le reste sur demande (la liste n'étire plus la page).
+    const more = $('#inbox-more');
+    more.hidden = items.length <= 6 || $('#inbox-list').classList.contains('is-open');
   }
+  $('#inbox-more').addEventListener('click', e => { $('#inbox-list').classList.add('is-open'); e.currentTarget.hidden = true; });
   async function loadInbox() { renderInbox(await window.Spy.live.refreshCount()); }
   $('#inbox-read').addEventListener('click', async () => {
     await api('POST', '/api/notifications/read', {});

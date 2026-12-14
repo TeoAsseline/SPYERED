@@ -10,6 +10,7 @@
 
 require('dotenv').config();
 
+const fs          = require('fs');
 const path        = require('path');
 const http        = require('http');
 const express     = require('express');
@@ -46,6 +47,7 @@ const { BASE_URL } = require('./lib/url');
 const { securityHeaders } = require('./lib/security-headers');
 const { ASSET_VERSION, COMMIT, createRenderer } = require('./lib/assets');
 const android = require('./lib/android');
+const site = require('./lib/site');
 const { TURNSTILE_ENABLED } = require('./lib/turnstile');
 const { rateLimit } = require('./lib/rate-limit');
 const { loadUser, requireLogin, sameOrigin } = require('./middleware/auth');
@@ -71,9 +73,11 @@ app.use(stats.middleware);
 // Compression des réponses texte. COMPRESSION=false si Apache compresse déjà (mod_deflate).
 if (process.env.COMPRESSION !== 'false') app.use(compression());
 
+const partial = name => fs.readFileSync(path.join(PUBLIC, 'partials', name + '.html'), 'utf8').trim();
 const ANDROID = android.config();      // lève une erreur au démarrage si une variable Android est invalide
 const renderPage = createRenderer({ publicDir: PUBLIC, baseUrl: BASE_URL, prod: PROD,
-  vars: { APK_DOWNLOAD: android.downloadBlock(ANDROID) } });
+  vars: { APK_DOWNLOAD: android.downloadBlock(ANDROID),
+    APP_NAV: partial('app-nav'), SITE_HEADER: partial('site-header'), SITE_FOOTER: partial('site-footer') } });
 const page = file => (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');      // ETag posé par Express : revalidation rapide
   res.type('html').send(renderPage(file));
@@ -103,10 +107,7 @@ app.get('/robots.txt', sendTemplate('robots.txt', 'text/plain', 'public, max-age
 app.get('/sw.js', sendTemplate('sw.js', 'application/javascript', 'no-cache'));
 app.get('/sitemap.xml', (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=3600');
-  res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?>\n'
-    + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + `  <url><loc>${BASE_URL}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n`
-    + '</urlset>\n');
+  res.type('application/xml').send(site.sitemap(BASE_URL, PUBLIC));
 });
 app.get('/manifest.webmanifest', (req, res, next) => { res.type('application/manifest+json'); next(); });
 
@@ -199,7 +200,8 @@ app.get('/lien/:token', linkLimiter, authRouter.showLink(renderPage));
 app.post('/lien/:token', linkLimiter, authRouter.consumeLink);
 
 // ── Pages ────────────────────────────────────────────────────────
-app.get('/', page('index.html'));
+// Site vitrine : accueil, une page par jeu, FAQ (liste unique dans lib/site.js, reprise par le sitemap).
+for (const p of site.PAGES) app.get(p.path, page(p.file));
 app.get('/connexion', page('connexion.html'));
 app.get('/compte', requireLogin, page('compte.html'));
 app.get('/app', requireLogin, page('app.html'));
