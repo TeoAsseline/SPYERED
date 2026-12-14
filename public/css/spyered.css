@@ -679,3 +679,30 @@ ol.players { counter-reset: none; }
 .intel li .badge { margin-right: 0.25rem; }
 .recap-chars { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
 .recap-chars li { padding: 0.6rem 0.8rem; border: 1px solid var(--acier); border-radius: 8px; }
+
+/* ── Solo (étape 8) ─────────────────────────────────────────────── */
+.solo h1 { margin: 0.4rem 0; }
+.case-list { list-style: none; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.5rem; }
+.case-list li { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 0.75rem; align-items: center; padding: 0.75rem 0.9rem;
+  border: 1px solid var(--acier); border-radius: 8px; }
+.solo-hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; text-align: center; position: sticky; top: 0.5rem; z-index: 5; }
+.solo-hud > div { display: grid; gap: 0.3rem; justify-items: center; }
+.solo-hud strong { font-size: 1.4rem; color: var(--blanc); }
+.hud-timer.is-urgent, [data-until].is-urgent { color: var(--rouge-vif); }
+.hud-cover { display: flex; gap: 0.3rem; align-items: center; min-height: 1.6rem; }
+.pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--rouge); }
+.pip.is-on { background: var(--rouge); }
+.challenge-btns .btn { flex: 0 0 auto; }
+.suspects { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+.suspect-card { padding: 0.8rem 0.9rem; border: 1px solid var(--acier); border-radius: 10px; background: var(--noir); display: grid; align-content: start; }
+.suspect-card__name { margin: 0; font-weight: 800; color: var(--blanc); font-size: 1.1rem; }
+.suspect-card .traits { grid-template-columns: minmax(80px, auto) 1fr; font-size: 0.9rem; margin: 0.5rem 0 0.75rem; }
+.suspect-card .is-match { color: var(--radar); }
+.suspect-card .is-miss { color: var(--argent); text-decoration: line-through; text-decoration-color: var(--rouge); }
+.suspect-card.is-accused { opacity: 0.55; }
+.suspect-card.is-culprit { border-color: var(--rouge); box-shadow: 0 0 0 1px var(--rouge-voile); }
+.duel { border-color: var(--rouge); }
+.duel__prompt { margin: 0.75rem 0; padding: 0.75rem 1rem; border-left: 3px solid var(--rouge); color: var(--blanc); font-size: 1.05rem; font-style: italic; }
+.duel__replies { display: grid; gap: 0.5rem; }
+.duel__replies .btn { text-align: left; justify-content: flex-start; text-transform: none; letter-spacing: 0; font-family: var(--font-sans); white-space: normal; }
+.solo-end { text-align: center; display: grid; justify-items: center; gap: 0.5rem; }

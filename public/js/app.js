@@ -81,6 +81,7 @@
       window.Spy.vibrate([30, 40, 30]);
       return toast(g && !g.enabled ? 'Opération fermée par l’Agence pour le moment.' : 'Opération en préparation. Spy prévient dès qu’elle ouvre.');
     }
+    if (g.code === 'solo') { location.href = '/solo'; return; }      // le solo n'a pas de salon
     if (user && !user.emailVerified) {
       window.Spy.sound.play('denied');
       return toast('Confirme d’abord ton adresse e-mail pour créer une partie.', 'error');
@@ -109,8 +110,14 @@
     for (const g of r.data.games) {
       games[g.code] = g;
       const card = document.querySelector('.game-card[data-game="' + g.code + '"]');
-      if (!card || g.code === 'solo') continue;
+      if (!card) continue;
       const badge = card.querySelector('.badge');
+      if (g.code === 'solo') {
+        badge.hidden = g.enabled;
+        badge.textContent = 'Fermé';
+        card.setAttribute('aria-disabled', g.enabled ? 'false' : 'true');
+        continue;
+      }
       badge.hidden = g.enabled && g.playable;
       badge.textContent = g.enabled ? 'Salon seulement' : 'Fermé';
       card.setAttribute('aria-disabled', g.enabled ? 'false' : 'true');

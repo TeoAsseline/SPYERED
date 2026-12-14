@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dossier Croisé — Solo — SPYERED</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#09090B">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/spyered.css">
+</head>
+<body class="app">
+  <header class="app-header">
+    <a class="brand" href="/app"><img src="/img/logo.svg" alt="" width="40" height="40"><span class="brand__name">SPYE<span>RED</span></span></a>
+    <a class="linkbtn" href="/app">Retour au QG</a>
+  </header>
+
+  <main class="app-main solo">
+    <div class="alert" id="msg" hidden role="alert"></div>
+    <p class="muted" id="loading">Ouverture du dossier…</p>
+
+    <!-- Choix de l'enquête -->
+    <section id="pick" hidden>
+      <div class="dossier">
+        <div class="dossier__head"><span class="classified classified--red">Dossier Croisé · Solo</span></div>
+        <h1>Six suspects. Un seul coupable.</h1>
+        <p class="muted" id="rules-line"></p>
+        <ul class="case-list" id="cases"></ul>
+        <div class="row ai-row" id="ai-row" hidden>
+          <input class="input" id="ai-theme" maxlength="60" placeholder="Thème pour Spy (facultatif)" aria-label="Thème de l’enquête">
+          <button class="btn" type="button" id="ai-btn">Nouvelle enquête par Spy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Partie en cours -->
+    <section id="play" hidden>
+      <div class="dossier solo-hud">
+        <div><span class="classified">Fuite du réseau</span><strong class="mono hud-timer" id="hud-timer">--:--</strong></div>
+        <div><span class="classified">Couverture</span><strong class="hud-cover" id="hud-cover"></strong></div>
+        <div><span class="classified">Actions</span><strong class="mono" id="hud-actions"></strong></div>
+      </div>
+
+      <div class="dossier">
+        <div class="dossier__head"><span class="classified classified--red" id="case-title"></span><span class="badge" id="case-theme"></span></div>
+        <p class="classified">Dossier recherché</p>
+        <dl class="traits wanted" id="wanted"></dl>
+      </div>
+
+      <div class="dossier duel" id="duel" hidden></div>
+      <div class="dossier quest-zone" id="challenge" hidden></div>
+
+      <div class="dossier" id="investigate">
+        <div class="dossier__head"><span class="classified">Suspects</span>
+          <span class="row challenge-btns" id="challenge-btns">
+            <button class="btn btn--sm" type="button" data-challenge="tictactoe">Morpion · +2</button>
+            <button class="btn btn--sm" type="button" data-challenge="decrypt">Décryptage · +2</button>
+          </span></div>
+        <p class="form__hint">1 action révèle 1 critère d’un suspect. Accuser à tort coûte 1 point de couverture.</p>
+        <div class="suspects" id="suspects"></div>
+      </div>
+
+      <div class="dossier">
+        <p class="classified">Journal</p>
+        <ol class="timeline" id="log"></ol>
+        <button class="btn" type="button" id="abandon-btn">Abandonner l’enquête</button>
+      </div>
+    </section>
+
+    <!-- Fin -->
+    <section id="end" hidden>
+      <div class="dossier solo-end">
+        <p class="stamp stamp--big" id="end-stamp"></p>
+        <h1 id="end-title"></h1>
+        <p id="end-text"></p>
+        <p class="mission__word" id="end-word" hidden></p>
+        <p class="mono" id="end-score"></p>
+        <div class="row"><button class="btn btn--primary" type="button" id="again-btn">Autre enquête</button></div>
+      </div>
+      <div class="dossier"><p class="classified">Les suspects</p><div class="suspects" id="end-suspects"></div></div>
+    </section>
+  </main>
+
+  <dialog class="modal" id="confirm">
+    <form method="dialog" class="form">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text" class="muted"></p>
+      <div class="row">
+        <button class="btn" value="non">Annuler</button>
+        <button class="btn btn--primary" value="oui" id="confirm-ok">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/solo.js"></script>
+</body>
+</html>

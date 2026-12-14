@@ -99,6 +99,13 @@ Référence commune : `../STANDARDS.md` (NIST SP 800-63B-4, OWASP ASVS 5).
   (`Cache-Control: no-store`), rangées hors de `public/`, effacées en fin de partie et par la purge horaire.
 - Mini-jeux joués côté serveur : le client n'envoie que ses coups.
 
+## Mode solo
+
+- Le client ne reçoit ni le coupable, ni le mot piège, ni la bonne réponse du duel (ordre mélangé, sans drapeau)
+  avant la fin de la partie ; seules les révélations payées sont envoyées. Le code du décryptage reste secret.
+- Tout est rejoué et vérifié côté serveur (actions, délais, score) ; une partie n'est lisible que par son joueur.
+  Actions limitées à 40 par 10 s, génération par l'IA à 5 par minute.
+
 ## Volontairement accepté
 
 - **Contestation à Dossier Croisé** : sans arbitre (l'hôte joue), une cible peut contester à tort ; elle reste

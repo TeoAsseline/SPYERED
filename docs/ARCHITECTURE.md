@@ -150,6 +150,21 @@ docs/                  documentation
   `dossier_assignments`, `dossier_contracts` et `player_powers` restent inutilisées, `dossier_guesses`,
   `power_uses` et `quest_instances` servent de journal.
 
+## Dossier Croisé en solo (étape 8)
+
+- Découplé du moteur multijoueur : `game/solo/case.js` (format d'une enquête, `schema_version` 1, validation,
+  lecture de l'IA) et `game/solo/engine.js` (partie, actions, délais, score), API `/api/solo`, page `/solo`.
+  Une V2 = un nouveau `schema_version` lu dans `case.js` et de nouvelles actions dans `ACTIONS`.
+- Enquête (décisions de Téo) : dossier recherché connu, fiches des 6 suspects cachées ; 1 action = 1 critère
+  révélé ; mini-défis (morpion, décryptage, `game/minigames.js`) : +2 actions, 5 au plus. Accusation à tort :
+  1 point de couverture. Duel : majorité de bonnes réponses (ordre mélangé, chrono par réplique) ; mauvaise
+  réponse ou temps écoulé : 1 point de couverture. Fins : `caught`, `exposed`, `escaped`, `timeout`, `abandoned`.
+- Pas de tâche de fond : les délais sont appliqués à chaque requête (`settle`). Une seule partie en cours par
+  compte (une nouvelle abandonne l'ancienne). Score à la victoire (temps, actions, couverture, duel), affiché dans
+  l'historique du compte et comme record par enquête ; pas de classement public.
+- Enquêtes : 3 de l'Agence (`db/solo-seed.js`, jouables sans IA) et celles générées par Gemini (visibles de leur
+  auteur seulement, adresse confirmée exigée pour générer ; jouer ne l'exige pas).
+
 ## Modèle de données
 
 Schéma complet : `db/migrations/001_schema.sql` (validé par Téo le 2026-12-12).
@@ -185,6 +200,6 @@ Relations principales :
 | 5 | Jeu 1 : Protocole Foulard Rouge | ✅ |
 | 6 | Jeu 2 : Alibi | ✅ |
 | 7 | Jeu 3 : Opération Dossier Croisé | ✅ |
-| 8 | Solo V1 | à faire |
+| 8 | Solo V1 | ✅ |
 | 9 | APK Android (TWA) | à faire |
 | 10 | Mise en ligne : deploy.sh, workflow, VPS | à faire |

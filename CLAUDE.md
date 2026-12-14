@@ -68,6 +68,7 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 | Opération Dossier Croisé (boucle, fiches, désignation, mot piège, indices, quêtes, pouvoirs, fins) | `game/modules/dossier.js`, client `public/js/games/dossier.js` |
 | Packs de personnages, photos des quêtes, routes IA et photo (`/api/dossier`), packs de départ | `lib/packs.js`, `lib/quest-photos.js`, `routes/dossier.js`, `db/packs-seed.js` |
 | Mini-jeux côté serveur (morpion contre Spy, décryptage), mots pièges | `game/minigames.js`, `game/trap-words.js` |
+| Solo (format des enquêtes, moteur découplé, API `/api/solo`, page `/solo`, enquêtes de départ) | `game/solo/case.js`, `game/solo/engine.js`, `routes/solo.js`, `public/solo.html` + `js/solo.js`, `db/solo-seed.js` |
 | Temps réel socket.io (pousse les vues, jamais d'action), livraison des notifications | `game/realtime.js` |
 | API parties, notifications, Web Push, jeux du QG | `routes/sessions.js` ; push `lib/push.js` ; page `public/partie.html` + `js/partie.js` ; socket côté client `js/live.js` |
 | Colonnes ajoutées après coup (SQLite n'a pas `ADD COLUMN IF NOT EXISTS`) | `COLUMNS` dans `db/database.js` |

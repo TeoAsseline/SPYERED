@@ -9,7 +9,7 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 7 (Opération Dossier Croisé)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications et les trois jeux multijoueurs (Protocole Foulard Rouge, Alibi, Opération Dossier Croisé) sont en place. Le solo arrive à l'étape 8.
+> État : **étape 8 (mode solo)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications, les trois jeux multijoueurs (Protocole Foulard Rouge, Alibi, Opération Dossier Croisé) et Dossier Croisé en solo sont en place. Restent l'application Android (étape 9) et le déploiement (étape 10).
 > L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack

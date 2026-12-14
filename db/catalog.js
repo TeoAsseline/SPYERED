@@ -167,11 +167,13 @@ const DEFAULT_PROMPTS = {
     + 'Réponds uniquement en JSON : {"title": "", "theme": "", "characters": [{"code_name": "", "cover": "", "outfit": "", "physical": "", "personality": "", "habits": ""}]}.',
   extra_characters: 'Tu es Spy. Complète un pack de personnages fictifs existant en gardant son thème et son ton. Les nouvelles fiches suivent '
     + 'le même format et ne doivent dupliquer aucune fiche existante. Réponds uniquement en JSON : {"characters": [{"code_name": "", "cover": "", "outfit": "", "physical": "", "personality": "", "habits": ""}]}.',
-  solo_case: 'Tu es Spy. Crée une enquête solo : 6 suspects fictifs avec 5 critères chacun (couverture, tenue, physique, personnalité, habitudes), '
-    + 'un dossier recherché dont exactement un suspect partage les 5 critères, un mot piège naturel, et pour le coupable 3 échanges de duel '
-    + '(question de l’agent, réponse du suspect) où le mot piège peut échapper. Réponds uniquement en JSON : '
+  solo_case: 'Tu es Spy. Crée une enquête solo : exactement 6 suspects fictifs (aucun lien avec de vraies personnes) avec 5 critères courts '
+    + 'chacun (cover : couverture, outfit : tenue, physical : physique, personality : personnalité, habits : habitudes). Le coupable (index 0 à 5) '
+    + 'a un dossier unique : chaque innocent partage 2 à 4 de ses critères mais jamais les 5. Ajoute un mot piège naturel, 3 échanges de duel '
+    + 'où « prompt » est la réplique du suspect et « replies » 3 réponses possibles de l’agent dont une seule bonne (celle qui met le suspect '
+    + 'en confiance et l’amène vers le mot piège), et « slip » : la phrase où le suspect prononce le mot piège. Réponds uniquement en JSON : '
     + '{"title": "", "theme": "", "suspects": [{"code_name": "", "cover": "", "outfit": "", "physical": "", "personality": "", "habits": ""}], '
-    + '"culprit": 0, "trap_word": "", "duel": [{"prompt": "", "replies": [{"text": "", "good": true}]}]}.',
+    + '"culprit": 0, "trap_word": "", "slip": "", "duel": [{"prompt": "", "replies": [{"text": "", "good": true}]}]}.',
   trap_words: 'Tu es Spy. Propose des mots ou courtes expressions françaises qu’on peut faire dire naturellement à quelqu’un pendant une '
     + 'soirée, sans éveiller les soupçons. Varie la difficulté de 1 (très courant) à 3 (insolite). Réponds uniquement en JSON : '
     + '{"words": [{"word": "", "difficulty": 1}]}.',
@@ -234,6 +236,7 @@ function seedCatalog(db) {
   })();
   require('./alibis-seed').seedAlibis(db);
   require('./packs-seed').seedPacks(db);
+  require('./solo-seed').seedSoloCases(db);
 }
 
 module.exports = {
