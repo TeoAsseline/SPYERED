@@ -8,7 +8,8 @@ Ce qu'un agent doit savoir avant de toucher au code de SPYERED. Tout est en fran
   Téo autorise les commits sur `main` pour ce dépôt, mais **demander avant tout push**.
 - Avancer **étape par étape** : chaque étape est validée par Téo avant de passer à la suivante.
 - Jamais de tâche à moitié : chaque commit laisse l'app qui démarre et des tests qui passent.
-- Ne jamais versionner ce que l'app crée en prod : `data/` (base, photos de quêtes), `backups/`, `logs/`, `.env`.
+- Ne jamais versionner ce que l'app crée en prod : `data/` (base, photos de quêtes), `backups/`, `logs/`, `.env`,
+  ni la clé de signature Android (`*.keystore`) ou un APK.
 - Ne jamais lire ni modifier un vrai `.env` ; mettre à jour `.env.example` et le tableau du README.
 - **Migrations** : additives et idempotentes (`CREATE … IF NOT EXISTS`, `ALTER TABLE ADD COLUMN`), jamais de `DROP`.
   `001_schema.sql` peut encore être modifié **tant que l'app n'a jamais été déployée** ; ensuite il est figé.
@@ -69,6 +70,7 @@ Sous Windows : garder `better-sqlite3` en 11.x (12+ n'a pas de binaire pour Node
 | Packs de personnages, photos des quêtes, routes IA et photo (`/api/dossier`), packs de départ | `lib/packs.js`, `lib/quest-photos.js`, `routes/dossier.js`, `db/packs-seed.js` |
 | Mini-jeux côté serveur (morpion contre Spy, décryptage), mots pièges | `game/minigames.js`, `game/trap-words.js` |
 | Solo (format des enquêtes, moteur découplé, API `/api/solo`, page `/solo`, enquêtes de départ) | `game/solo/case.js`, `game/solo/engine.js`, `routes/solo.js`, `public/solo.html` + `js/solo.js`, `db/solo-seed.js` |
+| APK Android (TWA) : config Bubblewrap, workflow de build, `assetlinks.json`, bouton de la vitrine | `android/twa-manifest.json`, `.github/workflows/android.yml`, `lib/android.js`, `docs/ANDROID.md` |
 | Temps réel socket.io (pousse les vues, jamais d'action), livraison des notifications | `game/realtime.js` |
 | API parties, notifications, Web Push, jeux du QG | `routes/sessions.js` ; push `lib/push.js` ; page `public/partie.html` + `js/partie.js` ; socket côté client `js/live.js` |
 | Colonnes ajoutées après coup (SQLite n'a pas `ADD COLUMN IF NOT EXISTS`) | `COLUMNS` dans `db/database.js` |

@@ -165,6 +165,15 @@ docs/                  documentation
 - Enquêtes : 3 de l'Agence (`db/solo-seed.js`, jouables sans IA) et celles générées par Gemini (visibles de leur
   auteur seulement, adresse confirmée exigée pour générer ; jouer ne l'exige pas).
 
+## Application Android (étape 9)
+
+- Trusted Web Activity : l'APK ouvre `/app` en plein écran dans Chrome ; tout le reste est le site (mises à jour
+  automatiques, Web Push délégué, sons). Détails, clé et publication : [ANDROID.md](ANDROID.md).
+- `android/twa-manifest.json` (Bubblewrap) → `.github/workflows/android.yml` sur un tag `android-vX.Y.Z` : projet
+  généré avec les icônes de `public/` servies localement, APK signé (secrets du dépôt), Release GitHub.
+- `lib/android.js` : `/.well-known/assetlinks.json` (`ANDROID_PACKAGE`, `ANDROID_CERT_SHA256`) et bouton
+  « Télécharger l'APK » de la vitrine (`APK_URL`, marqueur `{{APK_DOWNLOAD}}` du rendu des pages).
+
 ## Modèle de données
 
 Schéma complet : `db/migrations/001_schema.sql` (validé par Téo le 2026-12-12).
@@ -201,5 +210,5 @@ Relations principales :
 | 6 | Jeu 2 : Alibi | ✅ |
 | 7 | Jeu 3 : Opération Dossier Croisé | ✅ |
 | 8 | Solo V1 | ✅ |
-| 9 | APK Android (TWA) | à faire |
+| 9 | APK Android (TWA) | ✅ |
 | 10 | Mise en ligne : deploy.sh, workflow, VPS | à faire |

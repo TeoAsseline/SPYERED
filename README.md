@@ -9,7 +9,7 @@ Trois modes de jeu sont prévus :
 - **Alibi** : interrogatoires croisés de duos dans deux salles en même temps.
 - **Opération Dossier Croisé** : déduction par recoupement de traits, avec pouvoirs et quêtes flash, à plusieurs ou en solo.
 
-> État : **étape 8 (mode solo)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications, les trois jeux multijoueurs (Protocole Foulard Rouge, Alibi, Opération Dossier Croisé) et Dossier Croisé en solo sont en place. Restent l'application Android (étape 9) et le déploiement (étape 10).
+> État : **étape 9 (application Android)**. Socle, authentification, vitrine, QG, PWA, admin, moteur temps réel, notifications, les trois jeux multijoueurs, le solo et l'APK Android (TWA, construit par GitHub Actions, voir [docs/ANDROID.md](docs/ANDROID.md)) sont en place. Reste la mise en ligne (étape 10).
 > L'admin et les jeux arrivent dans les étapes suivantes (voir `docs/ARCHITECTURE.md`).
 
 ## Stack
@@ -49,6 +49,9 @@ npm run dev               # http://localhost:7800, rechargement automatique
 | `VAPID_SUBJECT` | non | Contact annoncé aux services push (`mailto:` ou URL du site) | `https://spyered.teoasseline.fr` |
 | `PUSH_SEND` | non | `false` : aucune notification push n'est envoyée (tests) | `true` |
 | `GAME_TZ` | non | Fuseau des heures de la soirée (trêves de Foulard Rouge) | `Europe/Paris` |
+| `ANDROID_PACKAGE` | non | Identifiant du paquet de l'APK (à ne plus changer une fois distribué) | `fr.teoasseline.spyered` |
+| `ANDROID_CERT_SHA256` | oui pour l'APK | Empreinte(s) SHA-256 de la clé de signature, publiée(s) dans `/.well-known/assetlinks.json` ; vide : 404 et barre d'adresse dans l'APK | `AB:CD:…` (32 octets) |
+| `APK_URL` | non | Lien du bouton « Télécharger l'APK » ; vide : bouton désactivé | `https://github.com/TeoAsseline/SPYERED/releases/latest/download/spyered.apk` |
 
 ## Scripts npm
 

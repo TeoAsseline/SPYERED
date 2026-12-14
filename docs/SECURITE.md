@@ -106,7 +106,19 @@ Référence commune : `../STANDARDS.md` (NIST SP 800-63B-4, OWASP ASVS 5).
 - Tout est rejoué et vérifié côté serveur (actions, délais, score) ; une partie n'est lisible que par son joueur.
   Actions limitées à 40 par 10 s, génération par l'IA à 5 par minute.
 
+## Application Android
+
+- La clé de signature n'est jamais versionnée (`.gitignore`) ni affichée : elle vit chez Téo et dans les secrets
+  GitHub, est décodée le temps du build puis effacée ; seuls son empreinte publique et le SHA-256 de l'APK sont
+  publiés dans le résumé du workflow.
+- `assetlinks.json` ne déclare que notre paquet et nos empreintes (format validé au démarrage) : aucune autre app
+  ne peut ouvrir le site en plein écran sous notre nom. `APK_URL` doit être en `https://` et est échappée.
+- Le build vérifie qu'aucune adresse locale (icônes servies pendant la construction) ne finit dans l'APK.
+
 ## Volontairement accepté
+
+- **APK hors Play Store** : installé depuis une Release GitHub, il demande d'autoriser les sources inconnues ; le
+  SHA-256 du fichier est publié dans le résumé du workflow pour qui veut le vérifier.
 
 - **Contestation à Dossier Croisé** : sans arbitre (l'hôte joue), une cible peut contester à tort ; elle reste
   en jeu et son chasseur garde son mot piège. Décision de Téo (validation par la cible).

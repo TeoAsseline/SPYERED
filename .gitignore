@@ -27,3 +27,10 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Application Android : la clé de signature et les builds ne sont jamais versionnés.
+*.keystore
+*.jks
+*.apk
+*.aab
+build-android/

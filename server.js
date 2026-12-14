@@ -45,6 +45,7 @@ if (applied.length) console.log('  🗄️   Migrations appliquées : ' + applie
 const { BASE_URL } = require('./lib/url');
 const { securityHeaders } = require('./lib/security-headers');
 const { ASSET_VERSION, COMMIT, createRenderer } = require('./lib/assets');
+const android = require('./lib/android');
 const { TURNSTILE_ENABLED } = require('./lib/turnstile');
 const { rateLimit } = require('./lib/rate-limit');
 const { loadUser, requireLogin, sameOrigin } = require('./middleware/auth');
@@ -70,11 +71,21 @@ app.use(stats.middleware);
 // Compression des réponses texte. COMPRESSION=false si Apache compresse déjà (mod_deflate).
 if (process.env.COMPRESSION !== 'false') app.use(compression());
 
-const renderPage = createRenderer({ publicDir: PUBLIC, baseUrl: BASE_URL, prod: PROD });
+const ANDROID = android.config();      // lève une erreur au démarrage si une variable Android est invalide
+const renderPage = createRenderer({ publicDir: PUBLIC, baseUrl: BASE_URL, prod: PROD,
+  vars: { APK_DOWNLOAD: android.downloadBlock(ANDROID) } });
 const page = file => (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');      // ETag posé par Express : revalidation rapide
   res.type('html').send(renderPage(file));
 };
+
+// Application Android (TWA) : preuve de lien entre le site et l'APK signé.
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  const links = android.assetLinks(ANDROID);
+  if (!links) return res.status(404).json({ error: 'Application Android non configurée.' });
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.json(links);
+});
 
 // Une page servie à deux adresses se concurrence elle-même : les pages n'existent que sans « .html ».
 app.get('/index.html', (req, res) => res.redirect(301, '/'));
