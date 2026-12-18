@@ -26,6 +26,56 @@ const soloCase = require('./case');
 const CHALLENGE_SEC = 180;       // durée d'un mini-défi
 const CHALLENGE_REWARD = 2;      // actions gagnées
 const MAX_CHALLENGES = 5;        // par enquête
+const DAILY_BONUS = 150;
+const DIFFICULTIES = {
+  recrue: { label: 'Recrue', timerDelta: 3, actionsDelta: 2, coverDelta: 1, mult: 0.8 },
+  agent:  { label: 'Agent',  timerDelta: 0, actionsDelta: 0, coverDelta: 0, mult: 1 },
+  maitre: { label: 'Maître', timerDelta: -3, actionsDelta: -2, coverDelta: -1, mult: 1.4 },
+};
+
+function dailyCaseId(now = Date.now()) {
+  const sys = db.prepare("SELECT id FROM solo_cases WHERE source = 'system' ORDER BY id").all();
+  if (!sys.length) return null;
+  const day = Math.floor(now / 86_400_000);
+  return sys[day % sys.length].id;
+}
+
+function dailyLeaderboard(now = Date.now()) {
+  const caseId = dailyCaseId(now);
+  if (!caseId) return { caseId: null, top: [] };
+  const dayStart = Math.floor(now / 86_400_000) * 86_400_000;
+  const top = db.prepare(`
+    SELECT u.display_name AS name, MAX(r.score) AS score
+    FROM solo_runs r
+    JOIN users u ON u.id = r.user_id
+    WHERE r.case_id = ? AND r.status = 'won' AND r.ended_at >= ? AND u.disabled_at IS NULL
+    GROUP BY r.user_id
+    ORDER BY score DESC, MIN(r.ended_at) ASC
+    LIMIT 10
+  `).all(caseId, dayStart);
+  return { caseId, top };
+}
+
+function streak(userId, now = Date.now()) {
+  const days = db.prepare(`
+    SELECT DISTINCT CAST(ended_at / 86400000 AS INTEGER) AS d
+    FROM solo_runs
+    WHERE user_id = ? AND status = 'won' AND ended_at IS NOT NULL
+    ORDER BY d DESC
+    LIMIT 60
+  `).all(userId).map(r => r.d);
+  if (!days.length) return 0;
+  const today = Math.floor(now / 86_400_000);
+  if (days[0] < today - 1) return 0;
+  let count = 0;
+  let expected = days[0];
+  for (const d of days) {
+    if (d !== expected) break;
+    count++;
+    expected--;
+  }
+  return count;
+}
 
 class SoloError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
@@ -62,8 +112,9 @@ function rules() {
 
 // ── Enquêtes ──────────────────────────────────────────────────────
 function listCases(userId) {
+  const dailyId = dailyCaseId();
   return Q.cases.all({ uid: userId }).map(c => ({ id: c.id, title: c.title, theme: c.theme, source: c.source,
-    mine: c.created_by === userId, played: c.played > 0, best: c.best }));
+    mine: c.created_by === userId, played: c.played > 0, best: c.best, daily: c.id === dailyId }));
 }
 
 function saveCase(data, { source = 'ai', userId = null } = {}) {
@@ -78,18 +129,24 @@ function loadCase(row) {
 
 // ── Partie ────────────────────────────────────────────────────────
 /** Nouvelle enquête : la précédente encore en cours est abandonnée. */
-function start(userId, caseId, now = Date.now()) {
+function start(userId, caseId, now = Date.now(), difficulty = 'agent') {
   const r = rules();
   if (!r.enabled) throw new SoloError('Le mode solo est fermé pour le moment.', 403);
   const row = Q.case.get(Number(caseId));
   if (!row || (row.source !== 'system' && row.created_by !== userId)) throw new SoloError('Enquête introuvable.', 404);
+  const diffKey = Object.prototype.hasOwnProperty.call(DIFFICULTIES, difficulty) ? difficulty : 'agent';
+  const d = DIFFICULTIES[diffKey];
+  const timerMin = Math.max(5, r.timerMin + d.timerDelta);
+  const maxErrors = Math.max(1, r.maxErrors + d.coverDelta);
+  const actions = Math.max(3, r.actions + d.actionsDelta);
+  const isDaily = row.id === dailyCaseId(now);
   return db.transaction(() => {
     const cur = Q.current.get(userId);
     if (cur) Q.end.run('abandoned', 'abandoned', 0, cur.cover_left, cur.actions_left, cur.state_json, now, cur.id);
-    const state = { rules: { timerMin: r.timerMin, maxErrors: r.maxErrors, actions: r.actions, challenges: !!r.challenges,
-      duelReplies: r.duelReplies, replySec: r.replySec }, revealed: {}, accused: [], phase: 'investigate',
-      challenge: null, challenges: 0, duel: null, log: [] };
-    const id = Q.insertRun.run(userId, row.id, r.timerMin * 60, r.maxErrors, r.actions, JSON.stringify(state), now).lastInsertRowid;
+    const state = { rules: { timerMin, maxErrors, actions, challenges: !!r.challenges,
+      duelReplies: r.duelReplies, replySec: r.replySec }, difficulty: diffKey, difficultyMult: d.mult, daily: isDaily,
+      revealed: {}, accused: [], phase: 'investigate', challenge: null, challenges: 0, duel: null, log: [] };
+    const id = Q.insertRun.run(userId, row.id, timerMin * 60, maxErrors, actions, JSON.stringify(state), now).lastInsertRowid;
     return Q.run.get(id);
   })();
 }
@@ -107,7 +164,8 @@ function finish(ctx, status, result, now) {
   let score = 0;
   if (status === 'won') {
     const secLeft = Math.max(0, Math.round((endsAt(ctx) - now) / 1000));
-    score = 500 + secLeft + ctx.actions * 25 + ctx.cover * 100 + (ctx.state.duel ? ctx.state.duel.good * 50 : 0);
+    const base = 500 + secLeft + ctx.actions * 25 + ctx.cover * 100 + (ctx.state.duel ? ctx.state.duel.good * 50 : 0);
+    score = Math.round(base * (ctx.state.difficultyMult || 1)) + (ctx.state.daily ? DAILY_BONUS : 0);
   }
   ctx.state.phase = 'over';
   ctx.state.challenge = null;
@@ -281,7 +339,8 @@ function viewOf(ctx, now) {
   const over = run.status !== 'running';
   const culprit = kase.suspects[kase.culprit];
   const v = {
-    id: run.id, status: run.status, result: run.result, score: run.score, phase: state.phase,
+    id: run.id, caseId: run.case_id, status: run.status, result: run.result, score: run.score, phase: state.phase,
+    difficulty: state.difficulty || 'agent', daily: !!state.daily,
     title: kase.title, theme: kase.theme, endsAt: endsAt(ctx), now,
     cover: over ? run.cover_left : ctx.cover, maxCover: state.rules.maxErrors,
     actions: over ? run.actions_left : ctx.actions, challengesLeft: state.rules.challenges ? MAX_CHALLENGES - state.challenges : 0,
@@ -308,4 +367,4 @@ function viewOf(ctx, now) {
   return v;
 }
 
-module.exports = { rules, listCases, saveCase, start, act, current, view, settle, SoloError, CHALLENGE_REWARD, MAX_CHALLENGES };
+module.exports = { rules, listCases, saveCase, start, act, current, view, settle, dailyLeaderboard, streak, SoloError, CHALLENGE_REWARD, MAX_CHALLENGES };

@@ -14,6 +14,8 @@ const S = {
   byUsername:  db.prepare('SELECT * FROM users WHERE username = ?'),
   create:      db.prepare(`INSERT INTO users (username, display_name, email, password_hash, created_at)
                            VALUES (?, ?, ?, ?, ?)`),
+  createGuest: db.prepare(`INSERT INTO users (username, display_name, email, password_hash, email_verified, is_guest, created_at)
+                           VALUES (?, ?, ?, NULL, 0, 1, ?)`),
   touchLogin:  db.prepare('UPDATE users SET last_login_at = ?, last_seen_at = ? WHERE id = ?'),
   touchSeen:   db.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?'),
   rehash:      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?'),
@@ -62,6 +64,46 @@ const S = {
                            FROM solo_runs r JOIN solo_cases c ON c.id = r.case_id
                            WHERE r.user_id = ? AND r.status != 'running'
                            ORDER BY r.started_at DESC LIMIT 100`),
+
+  // Statistiques agrégées et escouade
+  multiStats:  db.prepare(`SELECT
+                             COUNT(CASE WHEN sp.role = 'player' THEN 1 END) AS played,
+                             COUNT(CASE WHEN sp.role = 'player' AND sp.final_rank = 1 THEN 1 END) AS wins,
+                             COUNT(CASE WHEN sp.role = 'director' THEN 1 END) AS directed
+                           FROM session_players sp
+                           JOIN game_sessions gs ON gs.id = sp.session_id
+                           WHERE sp.user_id = ? AND gs.status = 'finished'`),
+  eliminations: db.prepare(`SELECT COUNT(*) AS n
+                            FROM session_players victim
+                            JOIN session_players killer ON killer.id = victim.eliminated_by
+                            WHERE killer.user_id = ?`),
+  soloStats:   db.prepare(`SELECT
+                             COUNT(*) AS played,
+                             COUNT(CASE WHEN status = 'won' THEN 1 END) AS wins,
+                             COALESCE(MAX(CASE WHEN status = 'won' THEN score END), 0) AS best
+                           FROM solo_runs
+                           WHERE user_id = ? AND status != 'running'`),
+  alibisCount: db.prepare('SELECT COUNT(*) AS n FROM alibis WHERE author_user_id = ?'),
+  allies:      db.prepare(`SELECT u.id, u.username, u.display_name, u.last_seen_at, a.created_at,
+                             (SELECT COUNT(*) FROM session_players sp JOIN game_sessions gs ON gs.id = sp.session_id
+                              WHERE sp.user_id = u.id AND gs.status = 'finished' AND sp.final_rank = 1)
+                             + (SELECT COUNT(*) FROM solo_runs sr WHERE sr.user_id = u.id AND sr.status = 'won') AS wins,
+                             COALESCE((SELECT MAX(score) FROM solo_runs sr WHERE sr.user_id = u.id AND sr.status = 'won'), 0) AS best_solo
+                           FROM agent_allies a
+                           JOIN users u ON u.id = a.ally_id
+                           WHERE a.user_id = ? AND u.disabled_at IS NULL
+                           ORDER BY wins DESC, u.display_name COLLATE NOCASE`),
+  isAlly:      db.prepare('SELECT 1 FROM agent_allies WHERE user_id = ? AND ally_id = ?'),
+  recentPeers: db.prepare(`SELECT DISTINCT u.id, u.username, u.display_name
+                           FROM session_players me
+                           JOIN game_sessions gs ON gs.id = me.session_id AND gs.status = 'finished'
+                           JOIN session_players other ON other.session_id = me.session_id AND other.user_id IS NOT NULL AND other.user_id != me.user_id
+                           JOIN users u ON u.id = other.user_id AND u.disabled_at IS NULL
+                           WHERE me.user_id = ?
+                             AND NOT EXISTS (SELECT 1 FROM agent_allies a WHERE a.user_id = me.user_id AND a.ally_id = u.id)
+                           ORDER BY gs.ended_at DESC LIMIT 6`),
+  addAlly:     db.prepare('INSERT OR IGNORE INTO agent_allies (user_id, ally_id, created_at) VALUES (?, ?, ?)'),
+  removeAlly:  db.prepare('DELETE FROM agent_allies WHERE user_id = ? AND ally_id = ?'),
 };
 
 const byId = id => S.byId.get(id);

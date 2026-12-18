@@ -16,6 +16,7 @@ const publicUser = u => ({
   email: u.email,
   isAdmin: !!u.is_admin,
   emailVerified: !!u.email_verified,
+  isGuest: !!u.is_guest,
   totp: !!u.totp_enabled,
   hasPassword: !!u.password_hash,
   sound: !!u.sound_enabled,

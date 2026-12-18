@@ -22,6 +22,7 @@ const { drawWord } = require('../trap-words');
 const TZ = process.env.GAME_TZ || 'Europe/Paris';
 const MAX_TRUCES = 6;
 const HINT_MAX = 300;
+const BLITZ_MS = 10 * 60_000;
 
 const Q = {
   eliminate: db.prepare("UPDATE session_players SET status = 'eliminated', eliminated_at = ?, eliminated_by = ? WHERE id = ? AND status = 'alive'"),
@@ -111,15 +112,23 @@ function removeFromLoop(ctx, victim, { killer = null, how = 'kill', now = Date.n
   // Les signalements qui concernent la victime tombent.
   state.claims = (state.claims || []).filter(c => c.victim !== victim.id && c.killer !== victim.id);
 
+  const isBlitz = !!(killer && killer.state.blitzUntil && now <= killer.state.blitzUntil);
   engine.log(session.id, how === 'kill' ? 'kill' : how, killer ? killer.id : null, victim.id,
-    { mode: killer ? killer.state.mode : null, word: killer ? killer.state.word : null });
+    { mode: killer ? killer.state.mode : null, word: killer ? killer.state.word : null, blitz: isBlitz });
 
   if (hunter && hunter.id !== victim.id && hunter.status === 'alive') {
     const mission = newMission(config, state);
-    hunter.state = { ...hunter.state, target: inheritedTarget, ...mission, kills: (hunter.state.kills || 0) + (killer ? 1 : 0) };
+    hunter.state = {
+      ...hunter.state,
+      target: inheritedTarget,
+      ...mission,
+      kills: (hunter.state.kills || 0) + (killer ? 1 : 0),
+      blitz: (hunter.state.blitz || 0) + (isBlitz ? 1 : 0),
+      blitzUntil: now + BLITZ_MS,
+    };
     engine.savePlayerState(hunter.id, hunter.state);
     if (inheritedTarget !== hunter.id) {
-      engine.notify(hunter.user_id, session.id, { kind: 'target', title: killer ? 'Élimination confirmée' : 'Nouvelle cible',
+      engine.notify(hunter.user_id, session.id, { kind: 'target', title: isBlitz ? 'Élimination éclair !' : killer ? 'Élimination confirmée' : 'Nouvelle cible',
         body: 'Une nouvelle cible t’est assignée. Ouvre ton dossier, discrètement.', data: { url: '/partie/' + session.code } });
     }
   }
@@ -163,11 +172,12 @@ module.exports = {
 
   start(ctx) {
     const { engine, session, config } = ctx;
-    const state = { truces: ctx.state.truces || [], claims: [], hints: [], usedWords: [], seq: 0 };
+    const now = Date.now();
+    const state = { truces: ctx.state.truces || [], claims: [], hints: [], hintVotes: {}, usedWords: [], seq: 0 };
     const loop = shuffle(players(ctx));
     loop.forEach((p, i) => {
       const target = loop[(i + 1) % loop.length];
-      p.state = { target: target.id, ...newMission(config, state), kills: 0 };
+      p.state = { target: target.id, ...newMission(config, state), kills: 0, blitz: 0, blitzUntil: now + BLITZ_MS };
       engine.savePlayerState(p.id, p.state);
       engine.notify(p.user_id, session.id, { kind: 'target', title: 'Ta mission est prête',
         body: 'Ouvre ton dossier à l’abri des regards : ta cible t’attend.', data: { url: '/partie/' + session.code } });
@@ -184,7 +194,8 @@ module.exports = {
     const { state, config, session } = ctx;
     const truce = activeTruce(state, config, now);
     const base = { truces: state.truces || [], trucesEnabled: !!config.truces, inTruce: truce, aliveCount: alive(ctx).length,
-      finalists: config.finalists, victimConfirms: !!config.victimConfirms, autoConfirmMin: config.autoConfirmMin };
+      finalists: config.finalists, victimConfirms: !!config.victimConfirms, autoConfirmMin: config.autoConfirmMin,
+      directorHints: !!config.directorHints };
 
     // Partie terminée : récapitulatif pour tous (plus rien à cacher).
     if (session.status === 'finished' || session.status === 'cancelled') {
@@ -198,23 +209,33 @@ module.exports = {
     }
 
     if (me.role === 'director') {
+      const voteCounts = new Map();
+      const aliveIds = new Set(alive(ctx).map(p => p.id));
+      for (const tid of Object.values(state.hintVotes || {})) {
+        if (aliveIds.has(tid)) voteCounts.set(tid, (voteCounts.get(tid) || 0) + 1);
+      }
+      const hintVotes = [...voteCounts.entries()].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count);
       return { ...base, role: 'director', directorHints: !!config.directorHints, fakeHints: !!config.fakeHints,
         agents: players(ctx).map(p => ({ id: p.id, status: p.status, target: p.status === 'alive' ? p.state.target : null,
           mode: p.status === 'alive' ? p.state.mode : null, word: p.status === 'alive' ? p.state.word : null,
-          kills: p.state.kills || 0, eliminatedBy: p.eliminated_by, eliminatedAt: p.eliminated_at })),
+          kills: p.state.kills || 0, blitz: p.state.blitz || 0, eliminatedBy: p.eliminated_by, eliminatedAt: p.eliminated_at })),
         claims: (state.claims || []).map(c => ({ id: c.id, killer: c.killer, victim: c.victim, at: c.at, status: c.status, mode: c.mode })),
+        hintVotes,
         hints: (state.hints || []).slice(-30).reverse() };
     }
 
     const hints = Q.hints.all(me.user_id, session.id).map(h => ({ id: h.id, text: h.body, at: h.created_at }));
+    const lastEvent = state.lastEvent && Date.now() - state.lastEvent.at < 15 * 60_000 ? state.lastEvent : null;
     if (me.status !== 'alive') {
       return { ...base, role: 'agent', alive: false, status: me.status, eliminatedBy: me.eliminated_by, eliminatedAt: me.eliminated_at,
-        kills: me.state.kills || 0, hints };
+        kills: me.state.kills || 0, blitz: me.state.blitz || 0, hints, lastEvent,
+        myHintVote: (state.hintVotes || {})[me.id] || null,
+        aliveTargets: alive(ctx).map(p => ({ id: p.id })) };
     }
     const mine = (state.claims || []).find(c => c.killer === me.id) || null;
     const onMe = (state.claims || []).find(c => c.victim === me.id && c.status === 'pending') || null;
     return { ...base, role: 'agent', alive: true, target: me.state.target, mode: me.state.mode, word: me.state.word,
-      kills: me.state.kills || 0, hints,
+      kills: me.state.kills || 0, blitz: me.state.blitz || 0, blitzUntil: me.state.blitzUntil || null, hints, lastEvent,
       myClaim: mine && { id: mine.id, status: mine.status, at: mine.at },
       claimOnMe: onMe && { id: onMe.id, killer: onMe.killer, mode: onMe.mode, at: onMe.at } };
   },
@@ -343,9 +364,73 @@ module.exports = {
         engine.notify(p.user_id, session.id, { kind: 'hint', title: 'Message du Directeur', body: text, fake, data: { url: '/partie/' + session.code } });
       }
       state.hints = [...(state.hints || []), { id: ++state.seq, to: data.to === 'all' ? 'all' : targets[0].id, text, fake, at: Date.now() }].slice(-200);
+      state.hintVotes = {};
       engine.saveState(session.id, state);
       engine.log(session.id, 'hint', me.id, data.to === 'all' ? null : targets[0].id, { fake });
       return { ok: true, sent: targets.length };
+    },
+
+    /** Vote d'un agent éliminé pour demander au Directeur un indice sur un survivant. */
+    voteHint(ctx, me, data) {
+      if (!me || me.role !== 'player' || me.status !== 'eliminated') {
+        throw new EngineError('Réservé aux agents éliminés.', 403);
+      }
+      if (!ctx.config.directorHints) throw new EngineError('Les indices du Directeur sont désactivés.', 409);
+      const target = byId(ctx, data.targetId);
+      if (!target || target.role !== 'player' || target.status !== 'alive') {
+        throw new EngineError('Choisis un agent encore en jeu.', 400);
+      }
+      ctx.state.hintVotes = ctx.state.hintVotes || {};
+      ctx.state.hintVotes[me.id] = target.id;
+      ctx.engine.saveState(ctx.session.id, ctx.state);
+      return { ok: true, targetId: target.id };
+    },
+
+    /** Événements spéciaux déclenchés par le Directeur pour animer la partie. */
+    directorEvent(ctx, me, data) {
+      requireDirector(me);
+      const { state, config, engine, session } = ctx;
+      const now = Date.now();
+      const kind = String(data.kind || '');
+      const living = alive(ctx);
+      if (kind === 'double_blitz') {
+        for (const p of living) {
+          p.state = { ...p.state, blitzUntil: now + BLITZ_MS };
+          engine.savePlayerState(p.id, p.state);
+          engine.notify(p.user_id, session.id, { kind: 'info', title: 'Alerte rouge !',
+            body: 'Contrat éclair actif pendant 10 minutes pour tous les agents.', data: { url: '/partie/' + session.code } });
+        }
+        state.lastEvent = { kind, label: 'Alerte rouge : contrat éclair actif 10 min', at: now };
+      } else if (kind === 'swap_words') {
+        const pw = living.filter(p => p.state.mode === 'password' && p.state.word);
+        if (pw.length < 2) throw new EngineError('Il faut au moins 2 agents en mode mot de passe.', 409);
+        const words = pw.map(p => p.state.word);
+        const rotated = words.slice(1).concat(words[0]);
+        pw.forEach((p, i) => {
+          p.state = { ...p.state, word: rotated[i] };
+          engine.savePlayerState(p.id, p.state);
+          engine.notify(p.user_id, session.id, { kind: 'target', title: 'Mots pièges échangés !',
+            body: 'Le Directeur a mélangé les mots pièges. Vérifie ton dossier.', data: { url: '/partie/' + session.code } });
+        });
+        state.lastEvent = { kind, label: 'Le Directeur a échangé les mots pièges', at: now };
+      } else if (kind === 'shuffle_loop') {
+        if (living.length < 3) throw new EngineError('Il faut au moins 3 agents en jeu.', 409);
+        const loop = shuffle(living);
+        state.claims = [];
+        loop.forEach((p, i) => {
+          const target = loop[(i + 1) % loop.length];
+          p.state = { ...p.state, target: target.id, ...newMission(config, state), blitzUntil: now + BLITZ_MS };
+          engine.savePlayerState(p.id, p.state);
+          engine.notify(p.user_id, session.id, { kind: 'target', title: 'Remaniement d’urgence !',
+            body: 'Nouvelle cible assignée par le Directeur.', data: { url: '/partie/' + session.code } });
+        });
+        state.lastEvent = { kind, label: 'Remaniement d’urgence : nouvelles cibles assignées', at: now };
+      } else {
+        throw new EngineError('Événement inconnu.', 400);
+      }
+      engine.saveState(session.id, state);
+      engine.log(session.id, 'event', me.id, null, { kind });
+      return { ok: true, event: state.lastEvent };
     },
   },
 

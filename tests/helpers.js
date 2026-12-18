@@ -112,6 +112,7 @@ function client(base) {
     get: (u, h) => req('GET', u, undefined, h),
     post: (u, b, h) => req('POST', u, b === undefined ? {} : b, h),
     patch: (u, b) => req('PATCH', u, b),
+    del: (u, h) => req('DELETE', u, undefined, h),
     get cookie() { return cookie; },
   };
 }

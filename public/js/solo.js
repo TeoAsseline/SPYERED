@@ -8,7 +8,7 @@
 'use strict';
 
 (function () {
-  const { $, esc, api, showAlert, toast, busy } = window.Spy;
+  const { $, esc, api, showAlert, toast, busy, params } = window.Spy;
   const sound = name => window.Spy.sound && window.Spy.sound.play(name);
   const vibrate = p => window.Spy.vibrate && window.Spy.vibrate(p);
 
@@ -23,6 +23,7 @@
   let offset = 0;                // horloge serveur - horloge locale
   let refreshing = false;
   let lastStep = null;
+  let difficulty = 'agent';
 
   const serverNow = () => Date.now() + offset;
   const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -53,18 +54,41 @@
       + R.timerMin + ' min avant la fuite du réseau, ' + R.actions + ' actions, ' + R.maxErrors + ' erreurs au plus, '
       + R.duelReplies + ' répliques de ' + R.replySec + ' s.';
     $('#ai-row').hidden = !R.verified;
-    $('#cases').innerHTML = r.data.cases.map(c => '<li><div><strong>' + esc(c.title) + '</strong> <small class="muted">' + esc(c.theme) + '</small><br>'
+    const st = r.data.streak || 0;
+    $('#streak-badge').hidden = st < 1;
+    if (st >= 1) $('#streak-badge').textContent = 'Série : ' + st + ' jour' + (st > 1 ? 's' : '');
+    const challengedId = Number(params.get('case')) || 0;
+    $('#cases').innerHTML = r.data.cases.map(c => '<li' + (c.id === challengedId ? ' class="is-challenged"' : '') + '><div><strong>' + esc(c.title) + '</strong> <small class="muted">' + esc(c.theme) + '</small><br>'
+      + (c.id === challengedId ? '<span class="badge badge--danger">Défi d’un ami</span> ' : '')
+      + (c.daily ? '<span class="badge badge--new">Mission du jour · +150</span> ' : '')
       + '<span class="badge">' + (c.source === 'system' ? 'Agence' : 'Spy') + '</span> '
       + '<span class="badge' + (c.played ? '' : ' badge--ok') + '">' + (c.played ? 'Déjà jouée' : 'Nouvelle') + '</span>'
       + (c.best ? ' <small class="muted mono">record ' + c.best + ' pts</small>' : '') + '</div>'
       + '<button class="btn btn--primary" type="button" data-case="' + c.id + '">Ouvrir</button></li>').join('')
       || '<li class="empty">Aucune enquête disponible.</li>';
+    const dt = r.data.dailyTop;
+    const topBox = $('#daily-top-box');
+    if (dt && dt.caseId) {
+      topBox.hidden = false;
+      $('#daily-top').innerHTML = dt.top.length
+        ? dt.top.map((x, i) => '<li><span class="players__name">' + (i + 1) + '. ' + esc(x.name) + '</span><span class="mono">' + x.score + ' pts</span></li>').join('')
+        : '<li class="empty">Personne n’a encore bouclé la Mission du jour. Sois le premier !</li>';
+    } else {
+      topBox.hidden = true;
+    }
   }
+
+  $('#diff-pick').addEventListener('click', e => {
+    const b = e.target.closest('[data-diff]');
+    if (!b) return;
+    difficulty = b.dataset.diff;
+    $('#diff-pick').querySelectorAll('[data-diff]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  });
 
   $('#cases').addEventListener('click', async e => {
     const b = e.target.closest('[data-case]');
     if (!b) return;
-    const r = await busy(b, () => api('POST', '/api/solo/runs', { caseId: Number(b.dataset.case) }));
+    const r = await busy(b, () => api('POST', '/api/solo/runs', { caseId: Number(b.dataset.case), difficulty }));
     if (!r.ok) return showAlert($('#msg'), r.data.error || 'Impossible d’ouvrir l’enquête.');
     sound('reveal');
     setView(r.data.run);
@@ -103,7 +127,7 @@
       const val = s.known[t.key];
       if (val === undefined) {
         return '<dt>' + esc(t.label) + '</dt><dd>' + (playing
-          ? '<button class="linkbtn" type="button" data-reveal="' + s.i + '" data-trait="' + t.key + '"' + (v.actions ? '' : ' disabled') + '>Révéler · 1 action</button>'
+          ? '<button class="btn-reveal" type="button" data-reveal="' + s.i + '" data-trait="' + t.key + '"' + (v.actions ? '' : ' disabled') + '>Révéler · 1</button>'
           : '<span class="unknown">???</span>') + '</dd>';
       }
       const match = val === v.wanted[t.key];
@@ -122,10 +146,25 @@
     const investigating = v.phase === 'investigate';
     $('#investigate').hidden = !investigating;
     $('#challenge-btns').hidden = !v.challengesLeft || !!v.challenge;
-    $('#suspects').innerHTML = v.suspects.map(s => '<article class="suspect-card' + (s.accused ? ' is-accused' : '') + '">'
-      + '<p class="suspect-card__name">' + esc(s.code_name) + (s.accused ? ' <span class="badge badge--danger">Innocent</span>' : '') + '</p>'
-      + '<dl class="traits">' + traitCells(v, s, investigating && !s.accused) + '</dl>'
-      + (s.accused ? '' : '<button class="btn btn--danger" type="button" data-accuse="' + s.i + '">Accuser</button>') + '</article>').join('');
+    $('#challenge-btns').classList.toggle('is-needed', v.actions === 0 && v.challengesLeft > 0 && !v.challenge);
+    $('#suspects').innerHTML = v.suspects.map(s => {
+      let matches = 0, misses = 0;
+      for (const t of v.traits) {
+        const val = s.known[t.key];
+        if (val === undefined) continue;
+        if (val === v.wanted[t.key]) matches++; else misses++;
+      }
+      const ruledOut = !s.accused && misses > 0;
+      const candidate = !s.accused && misses === 0 && matches >= 2;
+      const cls = 'suspect-card' + (s.accused ? ' is-accused' : '') + (ruledOut ? ' is-ruled-out' : '') + (candidate ? ' is-candidate' : '');
+      const statusBadge = s.accused ? '<span class="badge badge--danger">Innocent</span>'
+        : (ruledOut ? '<span class="badge">Écarté</span>'
+        : (matches ? '<span class="badge badge--ok">' + matches + '/' + v.traits.length + '</span>' : ''));
+      return '<article class="' + cls + '">'
+        + '<div class="suspect-card__head"><p class="suspect-card__name">' + esc(s.code_name) + '</p>' + statusBadge + '</div>'
+        + '<dl class="traits">' + traitCells(v, s, investigating && !s.accused) + '</dl>'
+        + (s.accused ? '' : '<button class="btn btn--accuse" type="button" data-accuse="' + s.i + '">Accuser</button>') + '</article>';
+    }).join('');
 
     renderChallenge(v);
     renderDuel(v);
@@ -250,6 +289,18 @@
     sound(won ? 'success' : 'denied');
   }
   $('#again-btn').addEventListener('click', () => { view = null; loadHome(); });
+  $('#share-score-btn').addEventListener('click', async () => {
+    if (!view) return;
+    const diffLabel = { recrue: 'Recrue', agent: 'Agent', maitre: 'Maître' }[view.difficulty] || 'Agent';
+    const url = location.origin + '/solo?case=' + view.caseId;
+    const summary = view.status === 'won'
+      ? 'SPYERED · « ' + view.title + ' » (' + diffLabel + ') — ' + view.score + ' pts · Couverture ' + view.cover + '/' + view.maxCover
+      : 'SPYERED · « ' + view.title + ' » (' + diffLabel + ') — Enquête échouée';
+    const text = summary + '\nDéfie mon score : ' + url;
+    if (navigator.share) { try { await navigator.share({ title: 'SPYERED', text, url }); return; } catch (_) { /* annulé */ } }
+    try { await navigator.clipboard.writeText(text); toast('Score copié pour le partage.', 'ok'); } catch (_) { toast(summary); }
+  });
+  $('#hide-ruled').addEventListener('change', e => $('#suspects').classList.toggle('hide-ruled', e.currentTarget.checked));
 
   loadHome();
 })();

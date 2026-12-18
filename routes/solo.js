@@ -31,7 +31,8 @@ router.get('/', (req, res, next) => {
     const r = solo.rules();
     res.json({ rules: { enabled: r.enabled, timerMin: r.timerMin, maxErrors: r.maxErrors, actions: r.actions, challenges: !!r.challenges,
       duelReplies: r.duelReplies, replySec: r.replySec, verified: !!req.user.email_verified },
-    cases: solo.listCases(req.user.id), current: solo.current(req.user.id) });
+    cases: solo.listCases(req.user.id), current: solo.current(req.user.id),
+    streak: solo.streak(req.user.id), dailyTop: solo.dailyLeaderboard() });
   } catch (err) { fail(res, err, next); }
 });
 
@@ -53,7 +54,7 @@ const playLimiter = rateLimit({ windowMs: 10_000, max: 40, key: req => 'solo:' +
 
 router.post('/runs', playLimiter, (req, res, next) => {
   try {
-    solo.start(req.user.id, req.body && req.body.caseId);
+    solo.start(req.user.id, req.body && req.body.caseId, Date.now(), req.body && req.body.difficulty);
     res.status(201).json({ run: solo.current(req.user.id) });
   } catch (err) { fail(res, err, next); }
 });

@@ -25,6 +25,16 @@ router.get('/', (req, res) => {
   res.json({ alibis: alibis.mine(req.user.id), limits: alibis.LIMITS });
 });
 
+router.get('/public', (req, res) => {
+  res.json({ alibis: alibis.community(req.user.id) });
+});
+
+router.post('/:id/vote', (req, res, next) => {
+  try {
+    res.json(alibis.toggleVote(req.params.id, req.user.id));
+  } catch (err) { fail(res, err, next); }
+});
+
 router.get('/:id', (req, res) => {
   const a = alibis.full(req.params.id);
   // Seul l'auteur relit le texte complet d'un alibi (les autres ne voient jamais le texte hors partie).

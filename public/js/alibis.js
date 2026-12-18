@@ -11,7 +11,7 @@
   const SOURCE = { user: 'Écrit par toi', ai: 'Généré par Spy', system: 'Agence' };
 
   async function loadList() {
-    const r = await api('GET', '/api/alibis');
+    const [r, pub] = await Promise.all([api('GET', '/api/alibis'), api('GET', '/api/alibis/public')]);
     if (!r.ok) return showAlert($('#msg'), r.data.error || 'Chargement impossible.');
     const list = r.data.alibis;
     $('#mine').innerHTML = list.length ? list.map(a => '<li><div><strong>' + esc(a.title) + '</strong> <small class="muted">' + esc(a.theme) + '</small><br>'
@@ -20,7 +20,25 @@
       + '<small class="muted">' + a.questions + ' questions · ' + esc(SOURCE[a.source] || '') + '</small></div>'
       + '<button class="btn" type="button" data-edit="' + a.id + '">Modifier</button></li>').join('')
       : '<li class="empty">Aucun alibi pour l’instant.</li>';
+    if (pub.ok) {
+      const clist = pub.data.alibis || [];
+      $('#community').innerHTML = clist.length ? clist.map(a => '<li><div><strong>' + esc(a.title) + '</strong> <small class="muted">' + esc(a.theme) + '</small><br>'
+        + '<span class="badge' + (a.kind === 'blind' ? '' : ' badge--danger') + '">' + (a.kind === 'blind' ? 'Pitch' : 'Alibi') + '</span> '
+        + '<small class="muted">par ' + esc(a.author) + '</small></div>'
+        + '<button class="chip" type="button" data-vote="' + a.id + '" aria-pressed="' + (a.voted ? 'true' : 'false') + '">♥ ' + a.votes + '</button></li>').join('')
+        : '<li class="empty">Aucun alibi public pour l’instant.</li>';
+    }
   }
+
+  $('#community').addEventListener('click', async e => {
+    const b = e.target.closest('[data-vote]');
+    if (!b) return;
+    const r = await busy(b, () => api('POST', '/api/alibis/' + Number(b.dataset.vote) + '/vote', {}));
+    if (r.ok) {
+      b.setAttribute('aria-pressed', r.data.voted ? 'true' : 'false');
+      b.textContent = '♥ ' + r.data.votes;
+    }
+  });
 
   function addQuestion(q = { kind: 'prepared', question: '', answer: '' }) {
     const li = document.createElement('li');
@@ -74,6 +92,7 @@
     }
     syncKinds();
     $('#list-view').hidden = true;
+    $('#community-view').hidden = true;
     $('#edit-view').hidden = false;
     window.scrollTo(0, 0);
   }
@@ -81,6 +100,7 @@
   function closeForm() {
     $('#edit-view').hidden = true;
     $('#list-view').hidden = false;
+    $('#community-view').hidden = false;
     loadList();
   }
 

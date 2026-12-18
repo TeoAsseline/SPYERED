@@ -80,3 +80,27 @@ test('la page de l’atelier existe pour un compte connecté', async () => {
   assert.match(page.data, /Atelier d'alibis/);
   assert.equal((await fetch(srv.url + '/alibis', { redirect: 'manual' })).status, 302);
 });
+
+test('bibliothèque communautaire : liste publique sans spoil et votes', async () => {
+  const { c: author } = await registerAndLogin(srv.url, 'pub_author');
+  const { c: voter } = await registerAndLogin(srv.url, 'pub_voter');
+  const created = await author.post('/api/alibis', alibi({ title: 'Alibi Public Top', visibility: 'public' }));
+  assert.equal(created.status, 201);
+  const id = created.data.id;
+
+  const list = await voter.get('/api/alibis/public');
+  assert.equal(list.status, 200);
+  const item = list.data.alibis.find(a => a.id === id);
+  assert.ok(item);
+  assert.equal(item.story, undefined, 'jamais de spoil');
+  assert.equal(item.votes, 0);
+
+  const v1 = await voter.post('/api/alibis/' + id + '/vote', {});
+  assert.equal(v1.status, 200);
+  assert.equal(v1.data.voted, true);
+  assert.equal(v1.data.votes, 1);
+
+  const v2 = await voter.post('/api/alibis/' + id + '/vote', {});
+  assert.equal(v2.data.voted, false);
+  assert.equal(v2.data.votes, 0);
+});

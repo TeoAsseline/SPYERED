@@ -91,6 +91,15 @@
     });
   });
 
+  // ── Accès invité ─────────────────────────────────────────────────
+  $('#guest-btn').addEventListener('click', e => {
+    busy(e.currentTarget, async () => {
+      const r = await api('POST', '/api/auth/guest', { displayName: $('#guest-name').value });
+      if (!r.ok) return showAlert(msg, r.data.error || 'Connexion invitée impossible.');
+      goHome();
+    });
+  });
+
   // ── Lien magique et mot de passe oublié ──────────────────────────
   for (const [id, url] of [['#view-magic', '/api/auth/magic'], ['#view-forgot', '/api/auth/forgot']]) {
     $(id).addEventListener('submit', e => {

@@ -40,6 +40,10 @@
         <p class="lobby-code__value mono" data-bind="code"></p>
         <div class="row">
           <button class="btn" type="button" id="share-btn">Inviter</button>
+          <button class="btn" type="button" id="qr-btn" aria-expanded="false">QR code</button>
+        </div>
+        <div class="qr-box" id="qr-box" hidden>
+          <img class="qr" id="lobby-qr" alt="QR code d’invitation" width="200" height="200">
         </div>
         <p class="form__hint" id="director-note" hidden>Tu es le Directeur de l'Agence : tu ne joues pas, tu vois tout et tu peux vendre des indices, vrais ou faux.</p>
       </div>
@@ -48,6 +52,14 @@
         <h2>Agents <span class="badge" data-bind="countLabel"></span></h2>
         <ul class="players" id="players"></ul>
         <p class="form__hint" id="lobby-hint"></p>
+      </div>
+
+      <div class="dossier" id="squad-invite" hidden>
+        <div class="dossier__head">
+          <span class="classified classified--red">Inviter mon escouade</span>
+          <button class="btn btn--sm" type="button" id="invite-all-btn">Tout inviter</button>
+        </div>
+        <div class="chips" id="squad-chips"></div>
       </div>
 
       <div id="lobby-extra"></div>
@@ -80,8 +92,13 @@
       <h1 data-bind="title"></h1>
       <p class="muted" id="ended-text"></p>
       <ol class="players" id="ranking"></ol>
+      <ul class="trophies" id="trophies"></ul>
       <div id="ended-extra"></div>
-      <a class="btn btn--primary" href="/app">Retour au QG</a>
+      <div class="row center-row">
+        <button class="btn" type="button" id="share-end-btn">Partager</button>
+        <button class="btn" type="button" id="rematch-btn" hidden>Revanche</button>
+        <a class="btn btn--primary" href="/app">Retour au QG</a>
+      </div>
     </section>
   </main>
 

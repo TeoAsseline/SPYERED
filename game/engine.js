@@ -69,6 +69,7 @@ const Q = {
   saveState: db.prepare('UPDATE game_sessions SET state_json = ? WHERE id = ?'),
   saveConfig: db.prepare("UPDATE game_sessions SET config_json = ? WHERE id = ? AND status = 'lobby'"),
   savePlayerState: db.prepare('UPDATE session_players SET state_json = ? WHERE id = ?'),
+  firstKill: db.prepare("SELECT actor_id FROM session_events WHERE session_id = ? AND type = 'kill' AND actor_id IS NOT NULL ORDER BY id LIMIT 1"),
 };
 
 const parse = json => { try { return JSON.parse(json); } catch (_) { return {}; } };
@@ -155,6 +156,19 @@ class Engine extends EventEmitter {
       rank: p.final_rank, score: session.status === 'finished' ? p.score : undefined,
     }));
     base.me = me ? { id: me.id, role: me.role, status: me.status } : null;
+    if (session.status === 'finished') {
+      const trophies = [];
+      const byPid = new Map(base.players.map(p => [p.id, p]));
+      const winners = base.players.filter(p => p.rank === 1);
+      if (winners.length) trophies.push({ label: 'Survivant', who: winners.map(w => w.name).join(' & ') });
+      const topScore = base.players.reduce((best, p) => (p.score > 0 && (!best || p.score > best.score) ? p : best), null);
+      if (topScore) trophies.push({ label: 'Meilleur score', who: topScore.name + ' (' + topScore.score + ')' });
+      const fk = Q.firstKill.get(session.id);
+      if (fk && byPid.get(fk.actor_id)) trophies.push({ label: 'Premier sang', who: byPid.get(fk.actor_id).name });
+      const dir = base.players.find(p => p.role === 'director');
+      if (dir) trophies.push({ label: 'Directeur de l’ombre', who: dir.name });
+      base.trophies = trophies;
+    }
     const mod = modules[session.game_code];
     if (mod && me) {
       if (session.status !== 'lobby') base.view = mod.viewFor(ctx, ctx.players.find(p => p.id === me.id));

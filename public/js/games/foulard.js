@@ -120,11 +120,14 @@
           if (await api.action('confirm', { claimId: Number(b.dataset.claim) }, b)) sound('stamp');
         } else if (act === 'contest') {
           if (await api.action('contest', { claimId: Number(b.dataset.claim) }, b)) window.Spy.toast('Contestation envoyée au Directeur.', 'ok');
+        } else if (act === 'vote-hint') {
+          if (await api.action('voteHint', { targetId: Number(b.dataset.id) }, b)) { sound('click'); window.Spy.toast('Vote enregistré pour le Directeur.', 'ok'); }
         }
       });
     });
 
-    $('.truce-slot').innerHTML = truceBanner(v);
+    $('.truce-slot').innerHTML = truceBanner(v)
+      + (v.lastEvent ? '<div class="alert">' + esc(v.lastEvent.label) + '</div>' : '');
     $('.k-alive').textContent = v.aliveCount;
     $('.k-kills').textContent = v.kills;
     $('.truces-line').innerHTML = v.trucesEnabled ? 'Trêves : ' + truceList(v) : '';
@@ -136,18 +139,29 @@
     if (!v.alive) {
       toggle.hidden = true;
       mission.classList.add('mission--dead');
+      const voteHtml = v.directorHints && v.status === 'eliminated' && v.aliveTargets && v.aliveTargets.length
+        ? '<div class="dossier council-box"><p class="classified">Conseil des ombres</p>'
+          + '<p class="muted">Vote pour l’agent sur lequel le Directeur devrait envoyer un indice :</p>'
+          + '<div class="chips">' + v.aliveTargets.map(t =>
+            '<button class="chip" type="button" data-act="vote-hint" data-id="' + t.id + '"'
+            + (v.myHintVote === t.id ? ' aria-pressed="true"' : '') + '>' + esc(api.name(t.id)) + '</button>').join('') + '</div></div>'
+        : '';
       $('.mission__body').innerHTML = '<span class="stamp stamp--big">' + (v.status === 'left' ? 'Parti' : 'Éliminé') + '</span>'
         + '<p class="muted">' + (v.eliminatedBy ? 'Par ' + esc(api.name(v.eliminatedBy)) + ' à ' + time(v.eliminatedAt) + '.' : v.status === 'left' ? 'Tu as quitté la partie.' : 'Retiré par le Directeur.')
         + ' Reste dans les parages : la partie continue sans toi.</p>';
-      $('.claim-zone').innerHTML = '';
+      $('.claim-zone').innerHTML = voteHtml;
       $('.claim-alert').hidden = true;
       return;
     }
 
     toggle.textContent = revealed ? 'Masquer' : 'Afficher';
     const m = MODE[v.mode];
+    const blitz = v.blitzUntil && v.blitzUntil > Date.now()
+      ? '<p class="badge badge--new">Contrat éclair · avant ' + time(v.blitzUntil) + '</p>'
+      : '';
     $('.mission__body').innerHTML = revealed
       ? '<p class="classified">Cible</p><p class="mission__target">' + esc(api.name(v.target)) + '</p>'
+        + blitz
         + '<p class="classified">Mode · ' + esc(m.label) + '</p><p>' + esc(m.how) + '</p>'
         + (v.mode === 'password' ? '<p class="mission__word mono">« ' + esc(v.word) + ' »</p>' : '')
       : '<button class="mission__veil" type="button">Dossier scellé — touche « Afficher » à l’abri des regards</button>';
@@ -188,6 +202,7 @@
         <details class="fallen"><summary>Agents tombés</summary><ul class="players dead-list"></ul></details></section>
       <section class="dossier claims-zone" hidden><h2>Signalements</h2><ul class="claims"></ul></section>
       <section class="dossier hint-zone"><h2>Vendre un indice</h2>
+        <p class="form__hint hint-votes" hidden></p>
         <form class="form hint-form">
           <div class="field"><label for="hint-to">Destinataire</label><select class="input" id="hint-to" name="to"></select></div>
           <div class="field"><label for="hint-text">Indice</label><textarea class="input" id="hint-text" name="text" maxlength="300" rows="3" placeholder="Ta cible porte quelque chose de rouge…" required></textarea></div>
@@ -195,6 +210,14 @@
           <button class="btn btn--primary" type="submit">Envoyer</button>
         </form>
         <ul class="inbox sent"></ul></section>
+      <section class="dossier"><h2>Événements de soirée</h2>
+        <p class="muted">Relance la partie à tout moment avec un événement spécial.</p>
+        <div class="row">
+          <button class="btn" type="button" data-act="event" data-kind="double_blitz">Contrat éclair (10 min)</button>
+          <button class="btn" type="button" data-act="event" data-kind="swap_words">Échanger les mots</button>
+          <button class="btn" type="button" data-act="event" data-kind="shuffle_loop">Remanier la boucle</button>
+        </div>
+      </section>
       <section class="dossier truce-zone"><h2>Trêves</h2>${TRUCE_FORM}</section>`,
     c => {
       if (v.trucesEnabled) truceEditor(c.querySelector('.truce-zone'), v.truces, api);
@@ -213,11 +236,18 @@
         } else if (b.dataset.act === 'exclude') {
           const name = api.name(Number(b.dataset.id));
           if (await api.confirm('Exclure ' + name + ' ?', 'Son chasseur hérite de sa cible. Action définitive.', 'Exclure')) await api.action('exclude', { playerId: Number(b.dataset.id) }, b);
+        } else if (b.dataset.act === 'event') {
+          const labels = { double_blitz: 'Activer un contrat éclair de 10 min ?', swap_words: 'Échanger les mots pièges entre agents ?', shuffle_loop: 'Remanier toute la boucle de cibles ?' };
+          if (await api.confirm('Événement spécial', labels[b.dataset.kind] || 'Déclencher ?', 'Déclencher')) {
+            const r = await api.action('directorEvent', { kind: b.dataset.kind }, b);
+            if (r) { window.Spy.toast('Événement déclenché.', 'ok'); sound('alert'); }
+          }
         }
       });
     });
 
-    $('.truce-slot').innerHTML = truceBanner(v);
+    $('.truce-slot').innerHTML = truceBanner(v)
+      + (v.lastEvent ? '<div class="alert">' + esc(v.lastEvent.label) + '</div>' : '');
     $('.truce-zone').hidden = !v.trucesEnabled;
     $('.hint-zone').hidden = !v.directorHints;
     $('.fake-switch').hidden = !v.fakeHints;
@@ -255,6 +285,12 @@
     const keep = select.value;
     select.innerHTML = '<option value="all">Tous les agents en jeu</option>' + living.map(a => '<option value="' + a.id + '">' + esc(api.name(a.id)) + '</option>').join('');
     if ([...select.options].some(o => o.value === keep)) select.value = keep;
+
+    const hv = v.hintVotes || [];
+    $('.hint-votes').hidden = !hv.length;
+    if (hv.length) {
+      $('.hint-votes').textContent = 'Votes des éliminés : ' + hv.map(x => api.name(x.id) + ' (' + x.count + ')').join(', ');
+    }
 
     $('.sent').innerHTML = v.hints.map(h => '<li class="inbox__item"><div><strong>' + (h.to === 'all' ? 'Tous' : esc(api.name(h.to)))
       + ' <span class="badge' + (h.fake ? ' badge--danger' : ' badge--ok') + '">' + (h.fake ? 'Faux' : 'Vrai') + '</span></strong>'

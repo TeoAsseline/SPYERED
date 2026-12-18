@@ -23,14 +23,29 @@
     <!-- Choix de l'enquête -->
     <section id="pick" hidden>
       <div class="dossier">
-        <div class="dossier__head"><span class="classified classified--red">Dossier Croisé · Solo</span></div>
+        <div class="dossier__head">
+          <span class="classified classified--red">Dossier Croisé · Solo</span>
+          <span class="badge badge--ok" id="streak-badge" hidden></span>
+        </div>
         <h1>Six suspects. Un seul coupable.</h1>
         <p class="muted" id="rules-line"></p>
+        <div class="diff-pick" id="diff-pick" role="group" aria-label="Niveau de difficulté">
+          <span class="classified">Difficulté</span>
+          <div class="chips">
+            <button class="chip" type="button" data-diff="recrue" aria-pressed="false">Recrue ×0.8</button>
+            <button class="chip" type="button" data-diff="agent" aria-pressed="true">Agent ×1</button>
+            <button class="chip" type="button" data-diff="maitre" aria-pressed="false">Maître ×1.4</button>
+          </div>
+        </div>
         <ul class="case-list" id="cases"></ul>
         <div class="row ai-row" id="ai-row" hidden>
           <input class="input" id="ai-theme" maxlength="60" placeholder="Thème pour Spy (facultatif)" aria-label="Thème de l’enquête">
           <button class="btn" type="button" id="ai-btn">Nouvelle enquête par Spy</button>
         </div>
+      </div>
+      <div class="dossier" id="daily-top-box" hidden>
+        <div class="dossier__head"><span class="classified classified--red">Classement · Mission du jour</span></div>
+        <ol class="players" id="daily-top"></ol>
       </div>
     </section>
 
@@ -57,7 +72,10 @@
             <button class="btn btn--sm" type="button" data-challenge="tictactoe">Morpion · +2</button>
             <button class="btn btn--sm" type="button" data-challenge="decrypt">Décryptage · +2</button>
           </span></div>
-        <p class="form__hint">1 action révèle 1 critère d’un suspect. Accuser à tort coûte 1 point de couverture.</p>
+        <div class="suspects-bar">
+          <p class="form__hint">1 action révèle 1 critère d’un suspect. Accuser à tort coûte 1 point de couverture.</p>
+          <label class="switch filter-toggle"><input type="checkbox" id="hide-ruled"> Masquer les suspects écartés</label>
+        </div>
         <div class="suspects" id="suspects"></div>
       </div>
 
@@ -76,7 +94,10 @@
         <p id="end-text"></p>
         <p class="mission__word" id="end-word" hidden></p>
         <p class="mono" id="end-score"></p>
-        <div class="row"><button class="btn btn--primary" type="button" id="again-btn">Autre enquête</button></div>
+        <div class="row">
+          <button class="btn" type="button" id="share-score-btn">Partager mon score</button>
+          <button class="btn btn--primary" type="button" id="again-btn">Autre enquête</button>
+        </div>
       </div>
       <div class="dossier"><p class="classified">Les suspects</p><div class="suspects" id="end-suspects"></div></div>
     </section>

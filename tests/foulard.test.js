@@ -255,5 +255,39 @@ test('fin à 2 survivants : rangs, scores, récapitulatif', () => {
   assert.ok(end.players.filter(p => p.role === 'player').every(p => p.rank >= 1));
   assert.equal(end.view.recap.eliminations.length, 2);
   assert.ok(end.view.recap.eliminations.every(e => e.killer === pid(g.s, killer)));
+  assert.ok(Array.isArray(end.trophies) && end.trophies.length >= 2);
   assert.throws(() => engine.action(killer, g.s.code, 'kill'), /pas en cours/);
+});
+
+test('contrat éclair et vote des éliminés pour un indice', () => {
+  const g = game(4, { victimConfirms: false, finalists: 1 });
+  const killer = g.agents[0];
+  const victimId = view(g.s, killer).view.target;
+  const victim = userOfPlayer(g.agents, g.s, victimId);
+
+  // Un agent vivant ne peut pas voter pour un indice
+  assert.throws(() => engine.action(killer, g.s.code, 'voteHint', { targetId: pid(g.s, g.agents[1]) }), /éliminés/);
+
+  // Élimination rapide -> contrat éclair comptabilisé
+  engine.action(killer, g.s.code, 'kill');
+  assert.equal(view(g.s, killer).view.blitz, 1);
+
+  // La victime éliminée vote pour un indice sur killer
+  const res = engine.action(victim, g.s.code, 'voteHint', { targetId: pid(g.s, killer) });
+  assert.equal(res.targetId, pid(g.s, killer));
+  assert.equal(view(g.s, victim).view.myHintVote, pid(g.s, killer));
+  assert.equal(view(g.s, g.host).view.hintVotes[0].id, pid(g.s, killer));
+  assert.equal(view(g.s, g.host).view.hintVotes[0].count, 1);
+
+  // Après l'envoi d'un indice, les votes sont réinitialisés
+  engine.action(g.host, g.s.code, 'hint', { to: pid(g.s, killer), text: 'Surveille tes arrières.' });
+  assert.equal(view(g.s, g.host).view.hintVotes.length, 0);
+
+  // Événements du Directeur : contrat éclair global et remaniement
+  const ev = engine.action(g.host, g.s.code, 'directorEvent', { kind: 'double_blitz' });
+  assert.equal(ev.ok, true);
+  assert.ok(view(g.s, killer).view.lastEvent);
+  const shuf = engine.action(g.host, g.s.code, 'directorEvent', { kind: 'shuffle_loop' });
+  assert.equal(shuf.ok, true);
+  assertSingleLoop(g.s, g.host);
 });

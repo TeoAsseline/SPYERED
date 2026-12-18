@@ -28,6 +28,7 @@ const COLUMNS = [
   // Étape 4 : état propre à chaque jeu, tenu par son module (données serveur, jamais envoyées telles quelles).
   ['game_sessions', 'state_json', "TEXT NOT NULL DEFAULT '{}'"],
   ['session_players', 'state_json', "TEXT NOT NULL DEFAULT '{}'"],
+  ['users', 'is_guest', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
 function ensureColumns(db) {

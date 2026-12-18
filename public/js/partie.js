@@ -16,6 +16,8 @@
   const STATUS = { lobby: 'Salon ouvert', running: 'En cours', paused: 'En pause', finished: 'Terminée', cancelled: 'Annulée' };
   let state = null;
   let lastStatus = null;
+  let allies = null;
+  const invitedIds = new Set();
 
   const call = (path, body) => api('POST', '/api/sessions/' + encodeURIComponent(code) + path, body || {});
 
@@ -90,8 +92,25 @@
     $('#host-actions').hidden = !s.isHost;
     $('#player-actions').hidden = s.isHost;
     $('#start-btn').disabled = missing > 0 || !s.canStart;
+    renderSquadInvite(s);
     const mod = window.Spy.games[s.game];
     if (mod && mod.renderLobby) mod.renderLobby($('#lobby-extra'), s, gameApi);
+  }
+
+  async function renderSquadInvite(s) {
+    const box = $('#squad-invite');
+    if (!s.isHost) { box.hidden = true; return; }
+    if (allies === null) {
+      allies = [];
+      const r = await api('GET', '/api/account/allies');
+      if (r.ok) allies = r.data.allies || [];
+    }
+    box.hidden = !allies.length;
+    if (!allies.length) return;
+    $('#squad-chips').innerHTML = allies.map(a =>
+      '<button class="chip" type="button" data-invite-id="' + a.id + '"'
+      + (invitedIds.has(a.id) ? ' aria-pressed="true" disabled' : '') + '>'
+      + esc(a.displayName) + (invitedIds.has(a.id) ? ' ✓' : '') + '</button>').join('');
   }
 
   function renderRunning(s) {
@@ -114,6 +133,9 @@
     if (mod && mod.renderEnded) mod.renderEnded($('#ended-extra'), s, gameApi);
     $('#ranking').innerHTML = ranked.map(p => '<li><span class="players__name">' + p.rank + '. ' + esc(p.name) + '</span>'
       + (p.score != null ? '<span class="mono">' + esc(mod && mod.scoreLabel ? mod.scoreLabel(p.score) : p.score + ' pts') + '</span>' : '') + '</li>').join('');
+    const trophies = s.trophies || [];
+    $('#trophies').innerHTML = trophies.map(t => '<li class="trophy"><span class="classified">' + esc(t.label) + '</span><strong>' + esc(t.who) + '</strong></li>').join('');
+    $('#rematch-btn').hidden = !s.member;
   }
 
   // ── Actions ──────────────────────────────────────────────────────
@@ -159,6 +181,51 @@
     const text = 'Rejoins l’opération « ' + state.title + ' » sur SPYERED — code ' + code;
     if (navigator.share) { try { await navigator.share({ title: 'SPYERED', text, url }); return; } catch (_) { /* annulé */ } }
     try { await navigator.clipboard.writeText(url); toast('Lien copié : ' + url, 'ok'); } catch (_) { toast('Code : ' + code); }
+  });
+
+  $('#qr-btn').addEventListener('click', async e => {
+    const box = $('#qr-box');
+    const btn = e.currentTarget;
+    if (!box.hidden) { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
+    const img = $('#lobby-qr');
+    if (!img.src) {
+      const r = await busy(btn, () => api('GET', '/api/sessions/' + encodeURIComponent(code) + '/qr'));
+      if (!r.ok) return showAlert(msg, r.data.error || 'QR code indisponible.');
+      img.src = r.data.qr;
+    }
+    box.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+  });
+
+  $('#rematch-btn').addEventListener('click', async e => {
+    const data = await act(e.currentTarget, '/rematch');
+    if (data && data.code) location.href = '/partie/' + data.code;
+  });
+
+  $('#share-end-btn').addEventListener('click', async () => {
+    if (!state) return;
+    const ranked = (state.players || []).filter(p => p.rank).sort((a, b) => a.rank - b.rank).slice(0, 3);
+    const podium = ranked.map(p => p.rank + '. ' + p.name).join(' · ');
+    const text = 'SPYERED · ' + state.gameName + ' — « ' + state.title + ' »'
+      + (podium ? '\nPodium : ' + podium : '') + '\nRejoins l’Agence : ' + location.origin;
+    if (navigator.share) { try { await navigator.share({ title: 'SPYERED', text, url: location.origin }); return; } catch (_) { /* annulé */ } }
+    try { await navigator.clipboard.writeText(text); toast('Résultat copié pour le partage.', 'ok'); } catch (_) { toast('Partage indisponible.'); }
+  });
+
+  $('#squad-chips').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-invite-id]');
+    if (!btn) return;
+    const uid = Number(btn.dataset.inviteId);
+    const data = await act(btn, '/invite', { userIds: [uid] }, 'Invitation envoyée.');
+    if (data) { invitedIds.add(uid); renderSquadInvite(state); }
+  });
+  $('#invite-all-btn').addEventListener('click', async e => {
+    const data = await act(e.currentTarget, '/invite', {});
+    if (data) {
+      for (const a of (allies || [])) invitedIds.add(a.id);
+      toast(data.invited ? data.invited + ' agent(s) invité(s).' : 'Tous déjà présents ou invités.', 'ok');
+      renderSquadInvite(state);
+    }
   });
 
   // ── Temps réel ───────────────────────────────────────────────────

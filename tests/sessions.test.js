@@ -119,6 +119,18 @@ test('salon en direct : rejoindre, liste poussée, retrait, annulation, notifica
   assert.ok(inbox.data.notifications.every(x => !('is_fake' in x) && !('fake' in x)));
   await p1.c.post('/api/notifications/read', {});
   assert.equal((await p1.c.get('/api/notifications')).data.unread, 0);
+
+  // QR code et revanche après fin/annulation
+  const qr = await host.c.get('/api/sessions/' + code + '/qr');
+  assert.equal(qr.status, 200);
+  assert.match(qr.data.qr, /^data:image\/png;base64,/);
+
+  assert.equal((await p2.c.post('/api/sessions/' + code + '/rematch')).status, 403);
+  const rematch = await host.c.post('/api/sessions/' + code + '/rematch');
+  assert.equal(rematch.status, 200);
+  assert.ok(rematch.data.code && rematch.data.code !== code);
+  const inbox2 = await p1.c.get('/api/notifications');
+  assert.ok(inbox2.data.notifications.some(x => /Revanche ouverte/.test(x.title)));
 });
 
 test('socket : connexion requise, origine étrangère refusée', async () => {

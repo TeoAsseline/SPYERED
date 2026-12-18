@@ -505,6 +505,28 @@ function consumeLink(req, res) {
   });
 }
 
+/** Connexion instantanée en invité (rejoindre une partie ou tester le solo sans inscription). */
+router.post('/guest', authLimiter, (req, res, next) => {
+  if (!ALLOW_REGISTRATION) return res.status(403).json({ error: 'Les accès invités sont fermés.' });
+  const raw = String((req.body && req.body.displayName) || '').normalize('NFKC').trim().replace(/\s+/g, ' ');
+  if ([...raw].length < 2 || [...raw].length > 24 || /[<>]/.test(raw)) {
+    return res.status(400).json({ error: 'Prénom affiché en jeu : 2 à 24 caractères.' });
+  }
+  const tag = crypto.randomBytes(4).toString('hex');
+  const username = 'invite_' + tag;
+  const email = username + '@invite.spyered.local';
+  const id = users.S.createGuest.run(username, raw, email, Date.now()).lastInsertRowid;
+  const user = users.byId(id);
+  req.session.regenerate(err => {
+    if (err) return next(err);
+    startSession(req, user);
+    req.session.save(err2 => {
+      if (err2) return next(err2);
+      res.status(201).json({ user: publicUser(user) });
+    });
+  });
+});
+
 module.exports = router;
 module.exports.showLink = showLink;
 module.exports.consumeLink = consumeLink;

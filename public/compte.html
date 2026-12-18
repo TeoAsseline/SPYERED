@@ -41,6 +41,22 @@
         </dl>
       </section>
 
+      <!-- Statistiques & Badges -->
+      <section class="dossier section">
+        <div class="dossier__head">
+          <span class="classified classified--red">États de service</span>
+          <span class="dossier__ref" id="win-rate">—</span>
+        </div>
+        <div class="agent-stats" id="agent-stats">
+          <div class="stat-tile"><span class="stat-tile__label">Missions</span><strong class="mono" id="st-played">—</strong></div>
+          <div class="stat-tile"><span class="stat-tile__label">Victoires</span><strong class="mono" id="st-wins">—</strong></div>
+          <div class="stat-tile"><span class="stat-tile__label">Éliminations</span><strong class="mono" id="st-elims">—</strong></div>
+          <div class="stat-tile"><span class="stat-tile__label">Record solo</span><strong class="mono" id="st-best">—</strong></div>
+        </div>
+        <p class="classified">Badges débloqués</p>
+        <ul class="badges-grid" id="badges-grid"></ul>
+      </section>
+
       <!-- Préférences -->
       <section class="dossier section">
         <h2>Préférences</h2>
@@ -67,6 +83,24 @@
       </div>
 
       <div class="col-side">
+      <!-- Escouade -->
+      <section class="dossier section">
+        <div class="dossier__head">
+          <span class="classified classified--red">Mon escouade</span>
+          <span class="badge" id="allies-count">0</span>
+        </div>
+        <div class="alert" id="ally-msg" hidden role="alert"></div>
+        <form class="input-row" id="ally-form" novalidate>
+          <input class="input" id="ally-username" name="username" placeholder="Pseudo d'un agent" maxlength="32" autocomplete="off" required aria-label="Pseudo de l'agent à ajouter">
+          <button class="btn btn--primary" type="submit">Ajouter</button>
+        </form>
+        <ul class="allies-list" id="allies-list"></ul>
+        <div id="allies-suggest-wrap" hidden>
+          <p class="classified">Coéquipiers récents</p>
+          <div class="chips" id="allies-suggest"></div>
+        </div>
+      </section>
+
       <!-- Sécurité -->
       <section class="dossier section" id="securite">
         <h2>Mot de passe</h2>
@@ -156,7 +190,7 @@
         </form>
       </section>
 
-      <section class="dossier section">
+      <section class="dossier dossier--danger section">
         <h2>Supprimer mon compte</h2>
         <form class="form" id="delete" novalidate>
           <p class="muted">Définitif. Ton prénom restera visible dans l'historique des parties des autres joueurs.</p>
@@ -168,7 +202,7 @@
             <label for="del-confirm">Écris SUPPRIMER</label>
             <input class="input" id="del-confirm" name="confirm" autocomplete="off" maxlength="20">
           </div>
-          <button class="btn btn--ghost" type="submit">Supprimer définitivement</button>
+          <button class="btn btn--danger" type="submit">Supprimer définitivement</button>
         </form>
       </section>
       </div>

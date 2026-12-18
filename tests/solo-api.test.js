@@ -51,4 +51,12 @@ test('solo : enquêtes, partie, actions, fin, IA', async () => {
   await u.post('/api/auth/login', { identifier: 'solo_nc', password: PASSWORD });
   assert.equal((await u.post('/api/solo/generate', {})).status, 403);
   assert.equal((await u.post('/api/solo/runs', { caseId: home.data.cases[0].id })).status, 201, 'jouer ne demande pas de confirmation');
+
+  // Mission du jour, classement du jour, série et difficulté Maître
+  assert.equal(home.data.cases.filter(x => x.daily).length, 1);
+  assert.equal(typeof home.data.streak, 'number');
+  assert.ok(home.data.dailyTop && Array.isArray(home.data.dailyTop.top));
+  const hard = await u.post('/api/solo/runs', { caseId: home.data.cases[0].id, difficulty: 'maitre' });
+  assert.equal(hard.status, 201);
+  assert.ok(hard.data.run.actions < run.actions);
 });

@@ -252,6 +252,17 @@ test('authentification', { timeout: 120_000 }, async t => {
     assert.ok(Number(last.headers.get('retry-after')) > 0);
   });
 
+  await t.test('accès invité : prénom validé, session ouverte sans e-mail', async () => {
+    const g = client(base);
+    assert.equal((await g.post('/api/auth/guest', { displayName: 'A' })).status, 400);
+    const ok = await g.post('/api/auth/guest', { displayName: 'Léo' });
+    assert.equal(ok.status, 201);
+    assert.equal(ok.data.user.isGuest, true);
+    assert.equal(ok.data.user.displayName, 'Léo');
+    assert.equal((await g.get('/api/solo')).status, 200);
+    assert.equal((await g.post('/api/sessions', { game: 'foulard' })).status, 403);
+  });
+
   await t.test('comptes jamais confirmés purgés après 7 jours (au démarrage)', async () => {
     await srv.stop();
     const db = new Database(srv.env.DB_PATH);

@@ -166,6 +166,73 @@
     location.href = '/connexion';
   });
 
+  // ── Statistiques, badges & escouade ──────────────────────────────
+  async function loadStats() {
+    const r = await api('GET', '/api/account/stats');
+    if (!r.ok) return;
+    const s = r.data;
+    $('#st-played').textContent = s.totalPlayed;
+    $('#st-wins').textContent = s.totalWins;
+    $('#st-elims').textContent = s.eliminations;
+    $('#st-best').textContent = s.solo.best ? s.solo.best + ' pts' : '—';
+    $('#win-rate').textContent = s.totalPlayed ? s.winRate + '% de succès' : 'Aucune mission';
+    $('#badges-grid').innerHTML = s.badges.map(b =>
+      '<li class="badge-tile' + (b.unlocked ? ' is-unlocked' : '') + '" title="' + esc(b.desc) + '">'
+      + '<span class="badge-tile__name">' + esc(b.label) + '</span>'
+      + '<span class="badge-tile__desc">' + esc(b.desc) + '</span>'
+      + '</li>').join('');
+  }
+
+  async function loadAllies() {
+    const r = await api('GET', '/api/account/allies');
+    if (!r.ok) return;
+    const { allies, suggestions } = r.data;
+    $('#allies-count').textContent = allies.length;
+    $('#allies-list').innerHTML = allies.length
+      ? allies.map(a => '<li class="ally-row">'
+        + '<span class="ally-row__info"><span class="online-dot' + (a.online ? ' is-on' : '') + '" title="' + (a.online ? 'Actif récemment' : 'Hors ligne') + '"></span>'
+        + '<span><strong>' + esc(a.displayName) + '</strong> <small class="muted">@' + esc(a.username) + '</small>'
+        + '<br><small class="muted mono">' + a.wins + ' vict.' + (a.bestSolo ? ' · record ' + a.bestSolo + ' pts' : '') + '</small></span></span>'
+        + '<button class="linkbtn linkbtn--danger" type="button" data-remove-ally="' + a.id + '">Retirer</button></li>').join('')
+      : '<li class="empty">Aucun agent dans ton escouade pour l’instant.</li>';
+    $('#allies-suggest-wrap').hidden = !suggestions.length;
+    $('#allies-suggest').innerHTML = suggestions.map(p =>
+      '<button class="chip" type="button" data-add-ally="' + esc(p.username) + '">+ ' + esc(p.displayName) + ' (@' + esc(p.username) + ')</button>').join('');
+  }
+
+  $('#ally-form').addEventListener('submit', e => {
+    e.preventDefault();
+    busy(e.submitter, async () => {
+      const input = $('#ally-username');
+      const allyMsg = $('#ally-msg');
+      const r = await api('POST', '/api/account/allies', { username: input.value });
+      if (!r.ok) return showAlert(allyMsg, r.data.error);
+      allyMsg.hidden = true;
+      input.value = '';
+      toast(r.data.ally.displayName + ' ajouté à ton escouade.', 'ok');
+      loadAllies();
+      loadStats();
+    });
+  });
+
+  $('#allies-list').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-remove-ally]');
+    if (!btn) return;
+    const r = await api('DELETE', '/api/account/allies/' + Number(btn.dataset.removeAlly));
+    if (r.ok) { loadAllies(); loadStats(); }
+  });
+
+  $('#allies-suggest').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-add-ally]');
+    if (!btn) return;
+    const r = await api('POST', '/api/account/allies', { username: btn.dataset.addAlly });
+    if (r.ok) {
+      toast(r.data.ally.displayName + ' ajouté à ton escouade.', 'ok');
+      loadAllies();
+      loadStats();
+    }
+  });
+
   // ── Historique ───────────────────────────────────────────────────
   async function loadHistory() {
     const r = await api('GET', '/api/account/history');
@@ -194,6 +261,8 @@
     if (!r.data.user) return (location.href = '/connexion?suite=/compte');
     render(r.data.user);
     loadTwofa();
+    loadStats();
+    loadAllies();
     loadHistory();
     if (params.has('bienvenue')) toast('Adresse confirmée. Bienvenue à l’Agence !', 'ok');
     if (params.has('adresse')) toast('Nouvelle adresse confirmée.', 'ok');

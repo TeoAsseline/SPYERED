@@ -11,7 +11,9 @@
 'use strict';
 
 const express = require('express');
+const QRCode = require('qrcode');
 const { db } = require('../db/connection');
+const users = require('../db/users');
 const { requireLogin, requireVerified } = require('../middleware/auth');
 const { rateLimit } = require('../lib/rate-limit');
 const { engine, EngineError } = require('../game/engine');
@@ -64,6 +66,57 @@ sessions.post('/:code/kick', run(req => { engine.kick(req.user, req.params.code,
 sessions.post('/:code/start', run(req => { engine.start(req.user, req.params.code); }));
 sessions.post('/:code/cancel', run(req => { engine.cancel(req.params.code, { user: req.user, by: 'host' }); }));
 sessions.post('/:code/action', actionLimiter, run(req => engine.action(req.user, req.params.code, String(req.body.action || ''), req.body.data)));
+
+sessions.post('/:code/invite', rateLimit({ windowMs: 60_000, max: 20, key: req => 'invite:' + req.user.id }), run(req => {
+  const s = engine.hosted(req.user, req.params.code);
+  if (s.status !== 'lobby') throw new EngineError('Les invitations ne sont possibles qu’au salon.', 409);
+  const allAllies = users.S.allies.all(req.user.id).map(a => a.id);
+  const requested = Array.isArray(req.body && req.body.userIds) ? req.body.userIds.map(Number).filter(Number.isInteger) : allAllies;
+  const members = new Set(engine.memberUserIds(s.id));
+  const targets = requested.filter(uid => allAllies.includes(uid) && !members.has(uid));
+  for (const uid of targets) {
+    engine.notify(uid, s.id, {
+      kind: 'info',
+      title: 'Invitation en mission',
+      body: req.user.display_name + ' t’invite dans « ' + s.title + ' » (' + s.code + ').',
+      data: { url: '/partie/' + s.code },
+    });
+  }
+  return { ok: true, invited: targets.length };
+}));
+
+sessions.get('/:code/qr', async (req, res, next) => {
+  try {
+    const s = engine.session(req.params.code);
+    const base = (process.env.BASE_URL || (req.protocol + '://' + req.get('host'))).replace(/\/$/, '');
+    const url = base + '/partie/' + s.code;
+    const qr = await QRCode.toDataURL(url, { margin: 1, width: 220, color: { dark: '#FAFAFA', light: '#09090B' } });
+    res.json({ qr, url });
+  } catch (err) {
+    if (err instanceof EngineError) return res.status(err.status).json({ error: err.message, code: err.code });
+    next(err);
+  }
+});
+
+sessions.post('/:code/rematch', requireVerified, run(req => {
+  const s = engine.session(req.params.code);
+  if (s.status !== 'finished' && s.status !== 'cancelled') {
+    throw new EngineError('La partie doit être terminée pour lancer une revanche.', 409);
+  }
+  const members = engine.memberUserIds(s.id);
+  if (!members.includes(req.user.id)) throw new EngineError('Tu ne faisais pas partie de cette opération.', 403);
+  const next = engine.create(req.user, { game: s.game_code, title: s.title });
+  for (const uid of members) {
+    if (uid === req.user.id) continue;
+    engine.notify(uid, next.id, {
+      kind: 'info',
+      title: 'Revanche ouverte',
+      body: req.user.display_name + ' relance « ' + next.title + ' ».',
+      data: { url: '/partie/' + next.code },
+    });
+  }
+  return { code: next.code };
+}));
 
 // ── Notifications ────────────────────────────────────────────────
 const NQ = {
