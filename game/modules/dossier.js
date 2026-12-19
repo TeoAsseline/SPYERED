@@ -212,7 +212,10 @@ function removeFromLoop(ctx, victim, { killer = null, how = 'kill', now = Date.n
   engine.log(session.id, how === 'kill' ? 'kill' : how, killer ? killer.id : null, victim.id, { word: killer ? killer.state.word : null });
 
   if (hunter && hunter.id !== victim.id && hunter.status === 'alive') {
-    if (killer) hunter.state.kills = (hunter.state.kills || 0) + 1;
+    if (killer) {
+      hunter.state.kills = (hunter.state.kills || 0) + 1;
+      hunter.state.lastKillAt = now;
+    }
     newDossier(ctx, hunter, inherited);
     if (inherited !== hunter.id) {
       engine.notify(hunter.user_id, session.id, { kind: 'target', title: killer ? 'Élimination confirmée' : 'Nouvelle cible',
@@ -232,17 +235,14 @@ function removeFromLoop(ctx, victim, { killer = null, how = 'kill', now = Date.n
   if (left.length <= Math.max(1, Number(rules(ctx).finalists) || 2)) finish(ctx, now, 'survivors');
 }
 
-/** reason : 'survivors' (tous les survivants gagnent) ou 'time' (survivants classés par éliminations). */
+/** reason : 'survivors' ou 'time' : les survivants sont classés par éliminations puis rapidité. */
 function finish(ctx, now, reason) {
   const { engine, session } = ctx;
-  const winners = alive(ctx);
-  const kills = p => p.state.kills || 0;
-  for (const p of winners) {
-    const rank = reason === 'time' ? 1 + winners.filter(o => kills(o) > kills(p)).length : 1;
-    Q.rank.run(rank, kills(p), p.id);
-  }
+  const ranked = engine.rankSurvivors(alive(ctx));
+  for (const r of ranked) Q.rank.run(r.rank, r.kills, r.player.id);
+  const winners = ranked.filter(r => r.rank === 1).map(r => r.player);
   const out = players(ctx).filter(p => p.status !== 'alive').sort((a, b) => (b.eliminated_at || now) - (a.eliminated_at || now));
-  out.forEach((p, i) => Q.rank.run(winners.length + i + 1, kills(p), p.id));
+  out.forEach((p, i) => Q.rank.run(ranked.length + i + 1, p.state.kills || 0, p.id));
   for (const q of Q.open.all(session.id)) Q.resolveQuest.run('expired', null, now, q.id);
   ctx.finished = true;
   ctx.state.endReason = reason;

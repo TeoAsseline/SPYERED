@@ -288,7 +288,7 @@ test('pouvoirs : Brouilleur (faux indice indiscernable), Scanner (trait choisi r
   assert.equal(st(g, g.host).view.recap.fakes.length, 1);
 });
 
-test('fin : 2 survivants (vainqueurs ex aequo) ou chrono (classés par éliminations)', () => {
+test('fin : 2 survivants (vainqueur par éliminations) ou chrono, et départage par rapidité', () => {
   setRules({ powers: false, quests: false, finalists: 2, autoConfirmMin: 10 });
   const g = game(4);
   engine.start(g.host, g.s.code);
@@ -305,9 +305,19 @@ test('fin : 2 survivants (vainqueurs ex aequo) ou chrono (classés par éliminat
   const end = st(g, meU);
   assert.equal(end.status, 'finished');
   const winners = end.players.filter(p => p.rank === 1);
-  assert.equal(winners.length, 2, 'les deux survivants gagnent');
+  assert.equal(winners.length, 1, 'seul le meilleur éliminateur gagne');
+  assert.equal(winners[0].id, me.id);
   assert.equal(end.players.find(p => p.id === me.id).score, 2);
   assert.equal(end.view.recap.characters.length, 4, 'toutes les fiches révélées à la fin');
+
+  // Départage par rapidité moyenne en cas d'égalité de kills.
+  const rankedTie = engine.rankSurvivors([
+    { id: 1, state: { kills: 2, lastKillAt: 2000 } },
+    { id: 2, state: { kills: 2, lastKillAt: 1000 } },
+  ]);
+  assert.equal(rankedTie[0].player.id, 2);
+  assert.equal(rankedTie[0].rank, 1);
+  assert.equal(rankedTie[1].rank, 2);
 
   const g2 = game(4);
   engine.start(g2.host, g2.s.code);

@@ -68,7 +68,7 @@
     if (!v.host) {
       const $ = shell(container, 'd-lobby-player', '<div class="dossier"><h2>Briefing</h2><p class="muted brief"></p><p class="pack-line"></p></div>');
       $('.brief').textContent = 'Chacun incarnera un personnage fictif. Tu ne connaîtras de ta cible que ' + v.knownAtStart
-        + ' critère(s) au départ : discute, recoupe, désigne-la, puis fais-lui dire le mot piège. Durée : ' + v.durationMin + ' min.';
+        + ' critère(s) au départ : discute, recoupe, désigne-la, puis fais-lui dire le mot piège. Durée : ' + v.durationMin + ' min. Fin à 2 survivants ou au chrono : le survivant avec le plus d’éliminations l’emporte (départagé par rapidité).';
       $('.pack-line').textContent = v.pack ? 'Pack : ' + v.pack.title + ' (' + v.pack.theme + ')' : 'Pack choisi au lancement.';
       return;
     }
@@ -471,7 +471,7 @@
         + '</div>'
       : '';
     container.innerHTML = '<div class="recap">'
-      + (r.reason === 'time' ? '<p class="muted">Temps écoulé : les survivants sont classés par éliminations.</p>' : '')
+      + (r.reason === 'time' ? '<p class="muted">Temps écoulé : les survivants sont classés par éliminations (et rapidité en cas d’égalité).</p>' : '')
       + '<p class="classified">Qui était qui</p><ul class="recap-chars">'
       + r.characters.map(c => '<li><strong>' + esc(api.name(c.id)) + '</strong> · ' + esc(c.char ? c.char.code_name : '?')
         + ' <span class="badge' + (c.status === 'alive' ? ' badge--ok' : '') + '">' + (c.status === 'alive' ? 'Survivant' : 'Éliminé') + '</span>'

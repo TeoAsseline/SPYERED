@@ -80,9 +80,9 @@
         + TRUCE_FORM + '</div></div>',
       c => { if (v.trucesEnabled) truceEditor(c.querySelector('.truce-zone'), v.truces, api); });
       $('.truce-zone').hidden = !v.trucesEnabled;
-      $('.modes-line').textContent = 'Modes : ' + v.modes.map(m => MODE[m].label).join(' et ') + ' · fin à ' + v.finalists + ' survivants. Au lancement, la boucle de cibles est tirée au hasard.';
+      $('.modes-line').textContent = 'Modes : ' + v.modes.map(m => MODE[m].label).join(' et ') + ' · fin à ' + v.finalists + ' survivants (le vainqueur est celui qui a le plus d’éliminations, départagé par rapidité). Au lancement, la boucle de cibles est tirée au hasard.';
     } else {
-      const $ = shell(container, 'lobby-agent', '<div class="dossier"><h2>Briefing</h2><p class="muted">Au lancement, tu recevras une cible et un mode d’élimination. '
+      const $ = shell(container, 'lobby-agent', '<div class="dossier"><h2>Briefing</h2><p class="muted">Au lancement, tu recevras une cible et un mode d’élimination. Fin à ' + (v.finalists || 2) + ' survivants : celui qui a le plus d’éliminations gagne (départagé par rapidité). '
         + 'Garde ton téléphone à l’abri des regards.</p><p class="truces-line"></p></div>');
       $('.truces-line').innerHTML = v.trucesEnabled ? 'Trêves : ' + truceList(v) : '';
     }
@@ -336,7 +336,7 @@
         + '</div>'
       : '';
     container.innerHTML = '<div class="recap">'
-      + (r.winners.length ? '<p class="classified">Survivants</p><p class="recap__winners">' + r.winners.map(w => esc(api.name(w.id))).join(' & ') + '</p>' : '')
+      + (r.winners.length ? '<p class="classified">' + (r.winners.length > 1 ? 'Vainqueurs' : 'Vainqueur') + '</p><p class="recap__winners">' + r.winners.map(w => esc(api.name(w.id))).join(' & ') + '</p>' : '')
       + chain
       + '<p class="classified">Chronologie</p><ol class="timeline">' + r.eliminations.map(e => '<li><time class="mono">' + time(e.at) + '</time> ' + how(e) + '</li>').join('') + '</ol>'
       + (r.hints.length ? '<p class="classified">Indices du Directeur</p><ul class="timeline">' + r.hints.map(h => '<li><span class="badge' + (h.fake ? ' badge--danger' : ' badge--ok') + '">'

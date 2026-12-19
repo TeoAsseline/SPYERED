@@ -160,7 +160,7 @@ class Engine extends EventEmitter {
       const trophies = [];
       const byPid = new Map(base.players.map(p => [p.id, p]));
       const winners = base.players.filter(p => p.rank === 1);
-      if (winners.length) trophies.push({ label: 'Survivant', who: winners.map(w => w.name).join(' & ') });
+      if (winners.length) trophies.push({ label: winners.length > 1 ? 'Vainqueurs' : 'Vainqueur', who: winners.map(w => w.name).join(' & ') });
       const topScore = base.players.reduce((best, p) => (p.score > 0 && (!best || p.score > best.score) ? p : best), null);
       if (topScore) trophies.push({ label: 'Meilleur score', who: topScore.name + ' (' + topScore.score + ')' });
       const fk = Q.firstKill.get(session.id);
@@ -355,6 +355,23 @@ class Engine extends EventEmitter {
     if (!userId) return;
     const n = { userId, sessionId, kind, title: String(title).slice(0, 120), body: String(body).slice(0, 500), data, fake: !!fake };
     if (this.queue) this.queue.push(n); else this.emit('notify', n);
+  }
+
+  /**
+   * Classe les survivants selon le nombre d'éliminations (décroissant),
+   * puis en cas d'égalité par rapidité moyenne dans le temps (dernier kill atteint le plus tôt).
+   */
+  rankSurvivors(survivors) {
+    const kills = p => (p.state && p.state.kills) || 0;
+    const speed = p => (kills(p) > 0 && p.state && p.state.lastKillAt) ? p.state.lastKillAt : Infinity;
+    const sorted = [...survivors].sort((a, b) => (kills(b) - kills(a)) || (speed(a) - speed(b)));
+    let rank = 0;
+    return sorted.map((p, i) => {
+      const prev = sorted[i - 1];
+      const same = prev && kills(prev) === kills(p) && (kills(p) === 0 || speed(prev) === speed(p));
+      if (!same) rank = i + 1;
+      return { player: p, rank, kills: kills(p) };
+    });
   }
 
   changed(sessionId) { this.emit('changed', sessionId); }

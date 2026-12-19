@@ -240,7 +240,7 @@ test('indices : vrais ou faux, le drapeau ne sort jamais vers l’agent', () => 
   assert.equal(view(h.s, h.host).view.hints[1].fake, true, 'le Directeur sait ce qu’il a envoyé');
 });
 
-test('fin à 2 survivants : rangs, scores, récapitulatif', () => {
+test('fin à 2 survivants : vainqueur unique par éliminations, rangs, scores, récapitulatif', () => {
   const g = game(4, { victimConfirms: false });
   const killer = g.agents[0];
   engine.action(killer, g.s.code, 'kill');
@@ -249,8 +249,9 @@ test('fin à 2 survivants : rangs, scores, récapitulatif', () => {
   const end = view(g.s, killer);
   assert.equal(end.status, 'finished');
   const winners = end.players.filter(p => p.rank === 1);
-  assert.equal(winners.length, 2);
-  assert.ok(winners.some(p => p.id === pid(g.s, killer)));
+  assert.equal(winners.length, 1);
+  assert.equal(winners[0].id, pid(g.s, killer));
+  assert.equal(end.view.recap.winners.length, 1);
   assert.equal(end.players.find(p => p.id === pid(g.s, killer)).score, 2);
   assert.ok(end.players.filter(p => p.role === 'player').every(p => p.rank >= 1));
   assert.equal(end.view.recap.eliminations.length, 2);

@@ -127,6 +127,7 @@ function removeFromLoop(ctx, victim, { killer = null, how = 'kill', now = Date.n
       target: inheritedTarget,
       ...mission,
       kills: (hunter.state.kills || 0) + (killer ? 1 : 0),
+      lastKillAt: killer ? now : hunter.state.lastKillAt,
       blitz: (hunter.state.blitz || 0) + (isBlitz ? 1 : 0),
       blitzUntil: now + BLITZ_MS,
       myKills,
@@ -161,12 +162,13 @@ function removeFromLoop(ctx, victim, { killer = null, how = 'kill', now = Date.n
 
 function finish(ctx, now) {
   const { engine, session } = ctx;
-  const winners = alive(ctx);
-  for (const p of winners) Q.rank.run(1, p.state.kills || 0, p.id);
+  const ranked = engine.rankSurvivors(alive(ctx));
+  for (const r of ranked) Q.rank.run(r.rank, r.kills, r.player.id);
+  const winners = ranked.filter(r => r.rank === 1).map(r => r.player);
   // Les autres : le dernier tombé est le mieux classé.
   const out = players(ctx).filter(p => p.status !== 'alive')
     .sort((a, b) => (b.eliminated_at || now) - (a.eliminated_at || now));
-  out.forEach((p, i) => Q.rank.run(winners.length + i + 1, p.state.kills || 0, p.id));
+  out.forEach((p, i) => Q.rank.run(ranked.length + i + 1, p.state.kills || 0, p.id));
   engine.finish(session.id, { winners: winners.map(p => p.id) });
 }
 
@@ -209,7 +211,7 @@ module.exports = {
       const events = db.prepare(`SELECT type, at, actor_id, target_id, payload_json FROM session_events
         WHERE session_id = ? AND type IN ('kill', 'exclude', 'left') ORDER BY id`).all(session.id);
       return { ...base, role: me.role === 'director' ? 'director' : 'agent', recap: {
-        winners: alive(ctx).map(p => ({ id: p.id, kills: p.state.kills || 0 })),
+        winners: players(ctx).filter(p => p.final_rank === 1).map(p => ({ id: p.id, kills: p.state.kills || 0 })),
         eliminations: events.map(e => ({ type: e.type, at: e.at, killer: e.actor_id, victim: e.target_id, ...JSON.parse(e.payload_json) })),
         hints: (state.hints || []).map(h => ({ to: h.to, text: h.text, fake: h.fake, at: h.at })),
       } };
