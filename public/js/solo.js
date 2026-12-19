@@ -24,6 +24,8 @@
   let refreshing = false;
   let lastStep = null;
   let difficulty = 'agent';
+  let urgentPlayed = false;
+  const DIFF_LABELS = { recrue: 'Recrue', agent: 'Agent', maitre: 'Maître' };
 
   const serverNow = () => Date.now() + offset;
   const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -63,7 +65,7 @@
       + (c.daily ? '<span class="badge badge--new">Mission du jour · +150</span> ' : '')
       + '<span class="badge">' + (c.source === 'system' ? 'Agence' : 'Spy') + '</span> '
       + '<span class="badge' + (c.played ? '' : ' badge--ok') + '">' + (c.played ? 'Déjà jouée' : 'Nouvelle') + '</span>'
-      + (c.best ? ' <small class="muted mono">record ' + c.best + ' pts</small>' : '') + '</div>'
+      + (c.best ? ' <small class="muted mono">record ' + c.best + ' pts' + (c.bestDiff && DIFF_LABELS[c.bestDiff] ? ' (' + DIFF_LABELS[c.bestDiff] + ')' : '') + '</small>' : '') + '</div>'
       + '<button class="btn btn--primary" type="button" data-case="' + c.id + '">Ouvrir</button></li>').join('')
       || '<li class="empty">Aucune enquête disponible.</li>';
     const dt = r.data.dailyTop;
@@ -115,6 +117,7 @@
   }
 
   function setView(v) {
+    if (!view || view.id !== v.id) urgentPlayed = false;
     view = v;
     offset = v.now - Date.now();
     if (v.status !== 'running') return renderEnd(v);
@@ -141,7 +144,11 @@
     $('#hud-cover').innerHTML = Array.from({ length: v.maxCover }, (_, i) => '<span class="pip' + (i < v.cover ? ' is-on' : '') + '"></span>').join('');
     $('#hud-cover').setAttribute('aria-label', v.cover + ' sur ' + v.maxCover);
     $('#hud-actions').textContent = v.actions;
-    $('#wanted').innerHTML = v.traits.map(t => '<dt>' + esc(t.label) + '</dt><dd>' + esc(v.wanted[t.key]) + '</dd>').join('');
+    $('#wanted').innerHTML = v.traits.map(t => {
+      const count = v.suspects.filter(s => !s.accused && s.known[t.key] === v.wanted[t.key]).length;
+      return '<dt>' + esc(t.label) + '</dt><dd>' + esc(v.wanted[t.key])
+        + (count ? ' <small class="muted mono">(' + count + ')</small>' : '') + '</dd>';
+    }).join('');
 
     const investigating = v.phase === 'investigate';
     $('#investigate').hidden = !investigating;
@@ -219,6 +226,7 @@
     const left = view.endsAt - now;
     $('#hud-timer').textContent = fmt(left);
     $('#hud-timer').classList.toggle('is-urgent', left < 60_000);
+    if (left > 0 && left <= 60_000 && !urgentPlayed) { urgentPlayed = true; sound('alert'); }
     document.querySelectorAll('#play [data-until]').forEach(el => {
       const ms = Number(el.dataset.until) - now;
       el.textContent = fmt(ms);
@@ -299,6 +307,34 @@
     const text = summary + '\nDéfie mon score : ' + url;
     if (navigator.share) { try { await navigator.share({ title: 'SPYERED', text, url }); return; } catch (_) { /* annulé */ } }
     try { await navigator.clipboard.writeText(text); toast('Score copié pour le partage.', 'ok'); } catch (_) { toast(summary); }
+  });
+
+  $('#card-score-btn').addEventListener('click', () => {
+    if (!view) return;
+    const c = document.createElement('canvas');
+    c.width = 720; c.height = 380;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#09090B'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#141418'; ctx.fillRect(24, 24, c.width - 48, c.height - 48);
+    ctx.fillStyle = '#E11D48'; ctx.fillRect(24, 24, c.width - 48, 5);
+    ctx.font = '700 18px monospace'; ctx.fillStyle = '#E11D48';
+    ctx.fillText('SPYERED · DOSSIER CROISÉ SOLO', 52, 74);
+    ctx.font = '800 32px system-ui, sans-serif'; ctx.fillStyle = '#FAFAFA';
+    ctx.fillText(view.title.slice(0, 34), 52, 130);
+    const won = view.status === 'won';
+    const diffLabel = { recrue: 'Recrue', agent: 'Agent', maitre: 'Maître' }[view.difficulty] || 'Agent';
+    ctx.font = '600 20px monospace'; ctx.fillStyle = won ? '#10B981' : '#F43F5E';
+    ctx.fillText(won ? 'MISSION ACCOMPLIE' : 'ÉCHEC DE MISSION', 52, 180);
+    ctx.font = '700 44px monospace'; ctx.fillStyle = '#FAFAFA';
+    ctx.fillText((won ? view.score + ' PTS' : '0 PTS'), 52, 245);
+    ctx.font = '500 18px monospace'; ctx.fillStyle = '#A1A1AA';
+    ctx.fillText('Difficulté : ' + diffLabel + ' · Couverture : ' + view.cover + '/' + view.maxCover, 52, 290);
+    ctx.fillText(location.host + '/solo?case=' + view.caseId, 52, 328);
+    const a = document.createElement('a');
+    a.download = 'spyered-score.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+    toast('Carte téléchargée.', 'ok');
   });
   $('#hide-ruled').addEventListener('change', e => $('#suspects').classList.toggle('hide-ruled', e.currentTarget.checked));
 

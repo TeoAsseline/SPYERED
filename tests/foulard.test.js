@@ -260,7 +260,7 @@ test('fin à 2 survivants : rangs, scores, récapitulatif', () => {
 });
 
 test('contrat éclair et vote des éliminés pour un indice', () => {
-  const g = game(4, { victimConfirms: false, finalists: 1 });
+  const g = game(6, { victimConfirms: false, finalists: 1 });
   const killer = g.agents[0];
   const victimId = view(g.s, killer).view.target;
   const victim = userOfPlayer(g.agents, g.s, victimId);
@@ -268,25 +268,35 @@ test('contrat éclair et vote des éliminés pour un indice', () => {
   // Un agent vivant ne peut pas voter pour un indice
   assert.throws(() => engine.action(killer, g.s.code, 'voteHint', { targetId: pid(g.s, g.agents[1]) }), /éliminés/);
 
-  // Élimination rapide -> contrat éclair comptabilisé
+  // Élimination rapide -> contrat éclair + myKills comptabilisés
   engine.action(killer, g.s.code, 'kill');
   assert.equal(view(g.s, killer).view.blitz, 1);
+  assert.equal(view(g.s, killer).view.myKills.length, 1);
+  assert.equal(view(g.s, killer).view.myKills[0].blitz, true);
 
-  // La victime éliminée vote pour un indice sur killer
-  const res = engine.action(victim, g.s.code, 'voteHint', { targetId: pid(g.s, killer) });
-  assert.equal(res.targetId, pid(g.s, killer));
-  assert.equal(view(g.s, victim).view.myHintVote, pid(g.s, killer));
-  assert.equal(view(g.s, g.host).view.hintVotes[0].id, pid(g.s, killer));
+  // 2e élimination par killer -> il devient « Recherché » (2 éliminations), puis son chasseur encaisse la prime
+  engine.action(killer, g.s.code, 'kill');
+  assert.equal(view(g.s, killer).view.kills, 2);
+  const killerHunter = g.agents.find(u => view(g.s, u).view.alive && view(g.s, u).view.target === pid(g.s, killer));
+  engine.action(killerHunter, g.s.code, 'kill');
+  assert.equal(view(g.s, killerHunter).view.myKills[0].bounty, true);
+
+  // La victime éliminée vote pour un indice sur killerHunter (qui est encore en jeu)
+  const targetPid = pid(g.s, killerHunter);
+  const res = engine.action(victim, g.s.code, 'voteHint', { targetId: targetPid });
+  assert.equal(res.targetId, targetPid);
+  assert.equal(view(g.s, victim).view.myHintVote, targetPid);
+  assert.equal(view(g.s, g.host).view.hintVotes[0].id, targetPid);
   assert.equal(view(g.s, g.host).view.hintVotes[0].count, 1);
 
   // Après l'envoi d'un indice, les votes sont réinitialisés
-  engine.action(g.host, g.s.code, 'hint', { to: pid(g.s, killer), text: 'Surveille tes arrières.' });
+  engine.action(g.host, g.s.code, 'hint', { to: targetPid, text: 'Surveille tes arrières.' });
   assert.equal(view(g.s, g.host).view.hintVotes.length, 0);
 
   // Événements du Directeur : contrat éclair global et remaniement
   const ev = engine.action(g.host, g.s.code, 'directorEvent', { kind: 'double_blitz' });
   assert.equal(ev.ok, true);
-  assert.ok(view(g.s, killer).view.lastEvent);
+  assert.ok(view(g.s, killerHunter).view.lastEvent);
   const shuf = engine.action(g.host, g.s.code, 'directorEvent', { kind: 'shuffle_loop' });
   assert.equal(shuf.ok, true);
   assertSingleLoop(g.s, g.host);

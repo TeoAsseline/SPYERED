@@ -73,13 +73,14 @@
         <p class="hero__tagline">Chacun reçoit son dossier secret sur son téléphone, joue en vrai autour de vous, et l'application arbitre
           tout : cibles, indices, éliminations, scores.</p>
         <div class="row hero__actions">
-          <a class="btn btn--primary" href="/connexion?inscription=1">Devenir agent, c'est gratuit</a>
-          <a class="btn" href="#modes">Découvrir les jeux</a>
+          <button class="btn btn--primary" type="button" id="try-solo">Essayer le Solo</button>
+          <a class="btn" href="/connexion?inscription=1">Devenir agent, c'est gratuit</a>
+          <a class="btn btn--ghost" href="#modes">Découvrir les jeux</a>
         </div>
         <ul class="hero__facts">
-          <li>Gratuit</li>
+          <li>Gratuit · Mode invité sans compte</li>
           <li>3 à 30 joueurs, ou en solo</li>
-          <li>Téléphone, navigateur et Android</li>
+          <li>APK Android &amp; PWA iPhone</li>
         </ul>
       </div>
     </section>
@@ -145,12 +146,12 @@
               <span class="badge">Déduction</span>
             </div>
             <h3>Opération Dossier Croisé</h3>
-            <p class="mode__meta mono">4 à 8 joueurs · durée au choix</p>
+            <p class="mode__meta mono">4 à 10 joueurs · durée au choix</p>
             <p>Chacun incarne un personnage fictif. Ta cible a cinq critères précis : discute, recoupe tes notes
               et démasque-la avant qu'on te démasque.</p>
             <ul class="mode__list">
-              <li>Pouvoirs : le Brouilleur, le Scanner, le Contre-Espionnage…</li>
-              <li>Quêtes flash : une photo, un morpion contre Spy, un code à casser.</li>
+              <li>Pouvoirs (chacun ou rôles uniques) : Brouilleur, Scanner, Bouclier, Mot de secours, Oreille indiscrète…</li>
+              <li>Quêtes flash : une photo, un morpion contre Spy ou un défi en vrai.</li>
               <li>Pour éliminer : désigner le bon suspect, puis lui faire dire le mot piège.</li>
             </ul>
             <a class="mode__link" href="/jeux/operation-dossier-croise">Règles complètes de Dossier Croisé</a>
@@ -166,8 +167,8 @@
             <p>Six suspects, un dossier, un compte à rebours. Révèle les bons indices, accuse le bon suspect
               et fais-lui lâcher le mot piège en duel.</p>
             <ul class="mode__list">
-              <li>Un capital d'actions à bien dépenser.</li>
-              <li>Trois erreurs, et ta couverture saute.</li>
+              <li>Trois niveaux de difficulté (Recrue, Agent, Maître) et un capital d'actions.</li>
+              <li>Mission du jour avec classement quotidien, série (streak) et carte de score PNG.</li>
               <li>De nouvelles enquêtes écrites par Spy.</li>
             </ul>
             <a class="mode__link" href="/jeux/enquete-solo">Tout sur l'enquête solo</a>
@@ -182,12 +183,12 @@
         <p class="classified classified--red">Procédure</p>
         <h2 class="v-title">Comment ça marche</h2>
         <ol class="steps">
-          <li><span class="steps__n mono">01</span><h3>Crée ton compte d'agent</h3><p>Un pseudo, le prénom que verront les autres, et c'est parti.</p></li>
-          <li><span class="steps__n mono">02</span><h3>Lance ou rejoins une partie</h3><p>L'hôte ouvre un salon, les autres entrent un code à six caractères.</p></li>
+          <li><span class="steps__n mono">01</span><h3>Entre en invité ou crée ton compte</h3><p>Un simple prénom pour rejoindre une soirée, ou un compte gratuit pour garder tes stats et badges.</p></li>
+          <li><span class="steps__n mono">02</span><h3>Lance ou rejoins une partie</h3><p>L'hôte ouvre un salon (code à six caractères, QR code ou invitation d'escouade).</p></li>
           <li><span class="steps__n mono">03</span><h3>Reçois ton dossier</h3><p>Ta cible, ton alibi ou ton personnage s'affichent sur ton téléphone, rien que pour toi.</p></li>
-          <li><span class="steps__n mono">04</span><h3>Joue en vrai</h3><p>Tout se passe autour de vous. L'app suit les éliminations, envoie les indices et compte les points.</p></li>
+          <li><span class="steps__n mono">04</span><h3>Joue en vrai</h3><p>Tout se passe autour de vous. L'app suit les éliminations, envoie les indices et tient la ligue de la semaine.</p></li>
         </ol>
-        <p class="muted center">Pensé pour les soirées entre amis, les anniversaires, les week-ends, les colonies et les enterrements de vie de garçon ou de jeune fille.</p>
+        <p class="muted center">Ligue hebdomadaire, badges d'agent, escouade d'amis et bibliothèque communautaire d'alibis inclus.</p>
       </div>
     </section>
 
@@ -207,7 +208,7 @@
           </details>
           <details>
             <summary>Combien de joueurs faut-il ?</summary>
-            <p>Protocole Foulard Rouge se joue dès 3 joueurs, Opération Dossier Croisé de 4 à 8, Alibi dès 6 joueurs en duos. L'enquête solo se joue seul.</p>
+            <p>Protocole Foulard Rouge se joue dès 3 joueurs, Opération Dossier Croisé de 4 à 10, Alibi dès 6 joueurs en duos. L'enquête solo se joue seul.</p>
           </details>
           <details>
             <summary>Faut-il du matériel ?</summary>
@@ -223,11 +224,10 @@
       <div class="container">
         <div class="dossier android">
           <div>
-            <p class="classified classified--red">Équipement</p>
-            <h2>L'application Android</h2>
-            <p class="muted">Notifications, sons et vibrations même téléphone en poche. L'application embarque le site :
-              chaque mise à jour arrive toute seule, sans retélécharger l'APK.</p>
-            <p class="muted">Sur iPhone, ouvre SPYERED dans Safari et ajoute-le à l'écran d'accueil.</p>
+            <p class="classified classified--red">Équipement · Android &amp; iPhone</p>
+            <h2>Sur téléphone (APK &amp; PWA)</h2>
+            <p class="muted"><strong>Android :</strong> télécharge l'APK (ou installe depuis le navigateur). Chaque mise à jour du jeu arrive toute seule, sans retélécharger l'APK.</p>
+            <p class="muted"><strong>iPhone (PWA) :</strong> pas besoin d'App Store. Ouvre SPYERED dans Safari, touche <em>Partager</em> puis <em>Sur l'écran d'accueil</em> : l'app s'ouvre en plein écran avec notifications Web Push (iOS 16.4+).</p>
           </div>
           <div class="android__cta">
             {{APK_DOWNLOAD}}

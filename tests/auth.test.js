@@ -261,6 +261,13 @@ test('authentification', { timeout: 120_000 }, async t => {
     assert.equal(ok.data.user.displayName, 'Léo');
     assert.equal((await g.get('/api/solo')).status, 200);
     assert.equal((await g.post('/api/sessions', { game: 'foulard' })).status, 403);
+
+    const conv = await g.post('/api/auth/convert', {
+      displayName: 'Léo', username: 'leo_conv', email: 'leo_conv@example.org', password: PASSWORD,
+    });
+    assert.equal(conv.status, 200);
+    assert.equal(conv.data.user.isGuest, false);
+    assert.equal(conv.data.user.username, 'leo_conv');
   });
 
   await t.test('comptes jamais confirmés purgés après 7 jours (au démarrage)', async () => {

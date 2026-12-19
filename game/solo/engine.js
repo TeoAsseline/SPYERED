@@ -86,7 +86,9 @@ const Q = {
   case: db.prepare('SELECT * FROM solo_cases WHERE id = ?'),
   cases: db.prepare(`SELECT c.id, c.title, c.theme, c.source, c.created_by,
       (SELECT COUNT(*) FROM solo_runs r WHERE r.case_id = c.id AND r.user_id = @uid AND r.status != 'running') AS played,
-      (SELECT MAX(score) FROM solo_runs r WHERE r.case_id = c.id AND r.user_id = @uid AND r.status = 'won') AS best
+      (SELECT MAX(score) FROM solo_runs r WHERE r.case_id = c.id AND r.user_id = @uid AND r.status = 'won') AS best,
+      (SELECT json_extract(r.state_json, '$.difficulty') FROM solo_runs r
+       WHERE r.case_id = c.id AND r.user_id = @uid AND r.status = 'won' ORDER BY r.score DESC LIMIT 1) AS best_diff
     FROM solo_cases c WHERE c.source = 'system' OR c.created_by = @uid ORDER BY c.source = 'system' DESC, c.id DESC LIMIT 100`),
   insertCase: db.prepare(`INSERT INTO solo_cases (title, theme, schema_version, case_json, source, created_by, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)`),
@@ -114,7 +116,7 @@ function rules() {
 function listCases(userId) {
   const dailyId = dailyCaseId();
   return Q.cases.all({ uid: userId }).map(c => ({ id: c.id, title: c.title, theme: c.theme, source: c.source,
-    mine: c.created_by === userId, played: c.played > 0, best: c.best, daily: c.id === dailyId }));
+    mine: c.created_by === userId, played: c.played > 0, best: c.best, bestDiff: c.best_diff || null, daily: c.id === dailyId }));
 }
 
 function saveCase(data, { source = 'ai', userId = null } = {}) {

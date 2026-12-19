@@ -23,6 +23,8 @@
 
   let revealed = false;                 // carte de mission dévoilée (l'agent la cache dès qu'il le veut)
   let lastClaimOnMe = null;
+  let blitzTick = null;
+  const fmtLeft = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   /** Construit une fois le squelette d'un rôle dans le conteneur. */
   function shell(container, key, html, setup) {
@@ -101,6 +103,7 @@
       <section class="dossier"><div class="kpis kpis--small">
         <div><strong class="k-alive"></strong><span>agents en jeu</span></div>
         <div><strong class="k-kills"></strong><span>mes éliminations</span></div></div>
+        <ul class="timeline my-kills" hidden></ul>
         <p class="form__hint truces-line"></p></section>
       <section class="dossier"><h2>Messages du Directeur</h2><ul class="inbox hints"></ul></section>`,
     c => {
@@ -130,6 +133,11 @@
       + (v.lastEvent ? '<div class="alert">' + esc(v.lastEvent.label) + '</div>' : '');
     $('.k-alive').textContent = v.aliveCount;
     $('.k-kills').textContent = v.kills;
+    const mk = v.myKills || [];
+    $('.my-kills').hidden = !mk.length;
+    $('.my-kills').innerHTML = mk.map(k => '<li><time class="mono">' + time(k.at) + '</time> ' + esc(api.name(k.victimId))
+      + (k.blitz ? ' <span class="badge badge--new">Éclair</span>' : '')
+      + (k.bounty ? ' <span class="badge badge--ok">Prime</span>' : '') + '</li>').join('');
     $('.truces-line').innerHTML = v.trucesEnabled ? 'Trêves : ' + truceList(v) : '';
     $('.hints').innerHTML = v.hints.length ? v.hints.map(h => '<li class="inbox__item"><div><span>' + esc(h.text) + '</span><time class="mono">' + time(h.at) + '</time></div></li>').join('')
       : '<li class="empty">Aucun message. Le Directeur vend ses indices… à toi de négocier.</li>';
@@ -157,8 +165,18 @@
     toggle.textContent = revealed ? 'Masquer' : 'Afficher';
     const m = MODE[v.mode];
     const blitz = v.blitzUntil && v.blitzUntil > Date.now()
-      ? '<p class="badge badge--new">Contrat éclair · avant ' + time(v.blitzUntil) + '</p>'
+      ? '<p class="badge badge--new">Contrat éclair · <span class="mono" data-blitz-until="' + v.blitzUntil + '">' + fmtLeft(v.blitzUntil - Date.now()) + '</span></p>'
       : '';
+    clearInterval(blitzTick);
+    if (revealed && v.blitzUntil && v.blitzUntil > Date.now()) {
+      blitzTick = setInterval(() => {
+        const el = container.querySelector('[data-blitz-until]');
+        if (!el) return clearInterval(blitzTick);
+        const ms = Number(el.dataset.blitzUntil) - Date.now();
+        el.textContent = fmtLeft(ms);
+        if (ms <= 0) clearInterval(blitzTick);
+      }, 1000);
+    }
     $('.mission__body').innerHTML = revealed
       ? '<p class="classified">Cible</p><p class="mission__target">' + esc(api.name(v.target)) + '</p>'
         + blitz
@@ -242,6 +260,9 @@
             const r = await api.action('directorEvent', { kind: b.dataset.kind }, b);
             if (r) { window.Spy.toast('Événement déclenché.', 'ok'); sound('alert'); }
           }
+        } else if (b.dataset.act === 'focus-hint') {
+          const sel = c.querySelector('#hint-to');
+          if (sel) { sel.value = b.dataset.id; c.querySelector('#hint-text').focus(); }
         }
       });
     });
@@ -261,11 +282,13 @@
     while (cur && !order.includes(cur) && order.length <= living.length) { order.push(cur); cur = agents.get(cur.target); }
     const missed = living.filter(a => !order.includes(a));                 // ne devrait pas arriver
     $('.loop').innerHTML = order.concat(missed).map(a => '<li class="loop__item">'
-      + '<div class="loop__who"><strong>' + esc(api.name(a.id)) + '</strong><small class="muted">' + a.kills + ' élim.</small></div>'
+      + '<div class="loop__who"><strong>' + esc(api.name(a.id)) + '</strong><small class="muted">' + a.kills + ' élim.</small>'
+      + (a.kills >= 2 ? ' <span class="badge badge--danger">Recherché ×' + a.kills + '</span>' : '') + '</div>'
       + '<div class="loop__how"><span class="badge' + (a.mode === 'poison' ? ' badge--danger' : '') + '">' + esc(MODE[a.mode].label) + '</span>'
       + (a.word ? ' <span class="mono">« ' + esc(a.word) + ' »</span>' : '') + '</div>'
       + '<div class="loop__target">→ ' + esc(api.name(a.target)) + '</div>'
-      + '<button class="linkbtn linkbtn--danger" type="button" data-act="exclude" data-id="' + a.id + '">Exclure</button></li>').join('');
+      + '<div class="row"><button class="linkbtn" type="button" data-act="focus-hint" data-id="' + a.id + '">Indice</button>'
+      + '<button class="linkbtn linkbtn--danger" type="button" data-act="exclude" data-id="' + a.id + '">Exclure</button></div></li>').join('');
 
     const dead = v.agents.filter(a => a.status !== 'alive').sort((a, b) => (b.eliminatedAt || 0) - (a.eliminatedAt || 0));
     $('.fallen').hidden = !dead.length;
@@ -276,6 +299,7 @@
     $('.claims-zone').hidden = !v.claims.length;
     $('.claims').innerHTML = v.claims.map(c => '<li class="claim' + (c.status === 'contested' ? ' claim--contested' : '') + '">'
       + '<span><strong>' + esc(api.name(c.killer)) + '</strong> → ' + esc(api.name(c.victim)) + ' · ' + time(c.at)
+      + (c.status === 'pending' && v.autoConfirmMin ? ' <small class="muted">(auto ' + time(c.at + v.autoConfirmMin * 60_000) + ')</small>' : '')
       + ' <span class="badge">' + (c.status === 'contested' ? 'Contesté' : 'En attente') + '</span></span>'
       + '<span class="row"><button class="btn" type="button" data-act="arbitrate" data-claim="' + c.id + '" data-valid="0">Rejeter</button>'
       + '<button class="btn btn--primary" type="button" data-act="arbitrate" data-claim="' + c.id + '" data-valid="1">Valider</button></span></li>').join('');
@@ -305,8 +329,15 @@
     const how = e => e.type === 'kill'
       ? esc(api.name(e.killer)) + ' a éliminé ' + esc(api.name(e.victim)) + (e.mode ? ' · ' + esc(MODE[e.mode].label.toLowerCase()) : '') + (e.word ? ' « ' + esc(e.word) + ' »' : '')
       : esc(api.name(e.victim)) + (e.type === 'left' ? ' a quitté la partie' : ' a été exclu par le Directeur');
+    const kills = r.eliminations.filter(e => e.type === 'kill' && e.killer);
+    const chain = kills.length
+      ? '<p class="classified">Chaîne des éliminations</p><div class="chips">'
+        + kills.map(e => '<span class="chip">' + esc(api.name(e.killer)) + ' → ' + esc(api.name(e.victim)) + '</span>').join('')
+        + '</div>'
+      : '';
     container.innerHTML = '<div class="recap">'
       + (r.winners.length ? '<p class="classified">Survivants</p><p class="recap__winners">' + r.winners.map(w => esc(api.name(w.id))).join(' & ') + '</p>' : '')
+      + chain
       + '<p class="classified">Chronologie</p><ol class="timeline">' + r.eliminations.map(e => '<li><time class="mono">' + time(e.at) + '</time> ' + how(e) + '</li>').join('') + '</ol>'
       + (r.hints.length ? '<p class="classified">Indices du Directeur</p><ul class="timeline">' + r.hints.map(h => '<li><span class="badge' + (h.fake ? ' badge--danger' : ' badge--ok') + '">'
         + (h.fake ? 'Faux' : 'Vrai') + '</span> ' + (h.to === 'all' ? 'À tous' : 'À ' + esc(api.name(h.to))) + ' : ' + esc(h.text) + '</li>').join('') + '</ul>' : '')

@@ -150,7 +150,9 @@ test('pouvoirs et quêtes : création à partir des briques, validation, désact
   const cat = (await admin.get('/admin/api/catalog')).data;
   assert.ok(cat.effects.some(e => e.code === 'fake_hint'));
   const seeded = (await admin.get('/admin/api/powers')).data.powers;
-  assert.deepEqual(seeded.map(p => p.slug).sort(), ['brouilleur', 'contre-espionnage', 'scanner']);
+  assert.deepEqual(seeded.map(p => p.slug).sort(), [
+    'bouclier', 'brouilleur', 'contre-espionnage', 'indice-supp', 'mot-secours', 'oreille-discrete', 'scanner',
+  ]);
 
   const base = { game_code: 'dossier', name: 'Le Bouclier', description: 'Protège dix minutes.', effect: 'shield', kind: 'active',
     cooldown_sec: 1200, unlock: 'cooldown', weight: 2, enabled: true, params: { durationMin: 10 } };

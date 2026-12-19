@@ -117,6 +117,16 @@ router.delete('/allies/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+/** Ligue hebdomadaire : Top 10 de la semaine (solo + victoires multi). */
+router.get('/leaderboard', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const d = new Date();
+  const day = (d.getUTCDay() + 6) % 7; // 0 = lundi
+  const weekStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day);
+  const rows = users.S.weeklyLeague.all(weekStart, weekStart);
+  res.json({ top: rows.map((r, i) => ({ rank: i + 1, name: r.display_name, points: r.points, isMe: r.id === req.user.id })) });
+});
+
 /**
  * Suppression du compte (RGPD) : mot de passe redemandé s'il existe.
  * Les parties passées restent lisibles pour les autres joueurs (prénom copié, user_id à NULL).

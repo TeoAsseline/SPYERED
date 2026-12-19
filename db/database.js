@@ -64,7 +64,7 @@ function migrate(db) {
 const GAME_TYPES = [
   { code: 'foulard', name: 'Protocole Foulard Rouge', min: 3, max: 60 },
   { code: 'alibi',   name: 'Alibi',                   min: 6, max: 30 },
-  { code: 'dossier', name: 'Opération Dossier Croisé', min: 4, max: 8 },
+  { code: 'dossier', name: 'Opération Dossier Croisé', min: 4, max: 10 },
   { code: 'solo',    name: 'Dossier Croisé — Solo',    min: 1, max: 1 },
 ];
 

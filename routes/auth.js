@@ -527,6 +527,36 @@ router.post('/guest', authLimiter, (req, res, next) => {
   });
 });
 
+/** Convertit un compte invité en compte permanent (pseudo, e-mail, mot de passe). */
+router.post('/convert', authLimiter, async (req, res) => {
+  if (needLogin(req, res)) return;
+  if (!req.user.is_guest) return res.status(400).json({ error: 'Ce compte est déjà permanent.' });
+  const body = req.body || {};
+  const displayName = String(body.displayName || req.user.display_name).normalize('NFKC').trim().replace(/\s+/g, ' ');
+  if ([...displayName].length < 2 || [...displayName].length > 24 || /[<>]/.test(displayName)) {
+    return res.status(400).json({ error: 'Prénom affiché en jeu : 2 à 24 caractères.' });
+  }
+  const username = String(body.username || '').trim();
+  if (!USERNAME_RE.test(username)) {
+    return res.status(400).json({ error: 'Pseudo : 3 à 20 caractères (lettres, chiffres, point, tiret, tiret bas).' });
+  }
+  const em = await validateEmail(body.email);
+  if (!em.ok) return res.status(400).json({ error: em.error });
+  const pwProblem = await passwordProblem(body.password, { username, displayName, email: em.email });
+  if (pwProblem) return res.status(400).json({ error: pwProblem });
+
+  const byU = users.byUsername(username);
+  if (byU && byU.id !== req.user.id) return res.status(409).json({ error: 'Ce pseudo est déjà pris.' });
+  const byE = users.byEmail(em.email);
+  if (byE && byE.id !== req.user.id) return res.status(409).json({ error: 'Cette adresse e-mail est déjà utilisée.' });
+
+  const hash = await hashPassword(body.password);
+  users.S.convertGuest.run(username, displayName, em.email, hash, req.user.id);
+  const fresh = refreshSession(req, req.user.id);
+  const sent = await issueLink(fresh, 'verify');
+  res.json({ ok: true, user: publicUser(fresh), devLink: sent.devLink });
+});
+
 module.exports = router;
 module.exports.showLink = showLink;
 module.exports.consumeLink = consumeLink;

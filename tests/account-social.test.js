@@ -57,4 +57,9 @@ test('stats, badges et escouade : accès, ajout, retrait, validation', async () 
   assert.equal(del.status, 200);
   const list2 = await alice.get('/api/account/allies');
   assert.equal(list2.data.allies.length, 0);
+
+  // Ligue hebdomadaire
+  const lb = await alice.get('/api/account/leaderboard');
+  assert.equal(lb.status, 200);
+  assert.ok(Array.isArray(lb.data.top));
 });

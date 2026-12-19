@@ -96,8 +96,8 @@ test('salon : rejoindre, complet, retirer, quitter ; un curieux ne voit pas la l
   assert.equal(engine.stateFor(s, host.id).playerCount, 2);
 
   const guests = [];
-  for (let i = 0; i < 6; i++) { const u = makeUser(); engine.join(u, s.code); guests.push(u); }
-  assert.throws(() => engine.join(makeUser(), s.code), { code: 'full' });     // Dossier : 8 au plus
+  for (let i = 0; i < 8; i++) { const u = makeUser(); engine.join(u, s.code); guests.push(u); }
+  assert.throws(() => engine.join(makeUser(), s.code), { code: 'full' });     // Dossier : 10 au plus
 
   const kickedId = engine.stateFor(s, host.id).players.find(p => p.isMe === false && !p.isHost).id;
   assert.throws(() => engine.kick(guests[0], s.code, kickedId), { code: 'nothost' });
@@ -106,7 +106,7 @@ test('salon : rejoindre, complet, retirer, quitter ; un curieux ne voit pas la l
   assert.ok(notes.some(x => x.userId === unverified.id && /Retiré/.test(x.title)));
 
   engine.leave(guests[1], s.code);
-  assert.equal(engine.stateFor(s, host.id).playerCount, 6);
+  assert.equal(engine.stateFor(s, host.id).playerCount, 8);
   assert.throws(() => engine.leave(host, s.code), /annule la partie/);
 });
 

@@ -20,6 +20,8 @@
   let lastKey = null;           // pour ne réinitialiser la saisie qu'au changement de question
   let questionShownAt = 0;
   let lastAlertKey = null;
+  let otherNotifiedKey = null;
+  let lobbyFilter = 'all';
 
   function shell(container, key, html, setup) {
     if (container.dataset.shell !== key) {
@@ -62,9 +64,31 @@
         <p class="muted need"></p>
         <div class="row ai-row"><input class="input" maxlength="60" placeholder="Thème pour l’IA (facultatif)" aria-label="Thème">
           <button class="btn gen-full" type="button">Générer un alibi</button><button class="btn gen-blind" type="button">Générer un pitch</button></div>
+        <div class="chips pick-filters" role="group" aria-label="Filtrer les alibis">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">Tous</button>
+          <button class="chip" type="button" data-filter="full" aria-pressed="false">Alibis</button>
+          <button class="chip" type="button" data-filter="blind" aria-pressed="false">Pitchs</button>
+          <button class="chip" type="button" data-filter="new" aria-pressed="false">Nouveaux</button>
+        </div>
         <ul class="pick-list alibi-pick"></ul>
-        <button class="btn btn--primary save-pick" type="button">Enregistrer mon choix</button></div>`,
+        <div class="row"><button class="btn btn--primary save-pick" type="button">Enregistrer mon choix</button><span class="muted mono pick-count"></span></div></div>`,
     c => {
+      const updateCount = () => {
+        const checked = c.querySelectorAll('.alibi-pick input:checked').length;
+        c.querySelector('.pick-count').textContent = checked + ' / ' + need + ' sélectionné(s)';
+      };
+      c.querySelector('.alibi-pick').addEventListener('change', updateCount);
+      c.querySelector('.pick-filters').addEventListener('click', e => {
+        const b = e.target.closest('[data-filter]');
+        if (!b) return;
+        lobbyFilter = b.dataset.filter;
+        c.querySelectorAll('.pick-filters [data-filter]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        c.querySelectorAll('.alibi-pick li').forEach(li => {
+          const k = li.dataset.kind;
+          const isNew = li.dataset.played === '0';
+          li.hidden = !(lobbyFilter === 'all' || (lobbyFilter === 'new' ? isNew : k === lobbyFilter));
+        });
+      });
       c.querySelector('.save-pick').addEventListener('click', async e => {
         const ids = [...c.querySelectorAll('.alibi-pick input:checked')].map(i => Number(i.value));
         if (await api.action('pickAlibis', { ids }, e.currentTarget)) window.Spy.toast('Choix enregistré.', 'ok');
@@ -92,11 +116,15 @@
     const list = $('.alibi-pick');
     const checked = new Set([...list.querySelectorAll('input:checked')].map(i => Number(i.value)));
     const keep = list.children.length ? checked : picked;
-    list.innerHTML = v.library.map(a => '<li><label class="switch"><span><strong>' + esc(a.title) + '</strong> <small class="muted">' + esc(a.theme) + '</small>'
+    list.innerHTML = v.library.map(a => '<li data-kind="' + a.kind + '" data-played="' + (a.played ? '1' : '0') + '"'
+      + (lobbyFilter === 'all' || (lobbyFilter === 'new' ? !a.played : a.kind === lobbyFilter) ? '' : ' hidden') + '>'
+      + '<label class="switch"><span><strong>' + esc(a.title) + '</strong> <small class="muted">' + esc(a.theme) + '</small>'
       + ' <span class="badge' + (a.kind === 'blind' ? '' : ' badge--danger') + '">' + (a.kind === 'blind' ? 'Pitch' : 'Alibi') + '</span>'
       + ' <span class="badge' + (a.played ? '' : ' badge--ok') + '">' + (a.played ? 'Déjà joué' : 'Nouveau') + '</span>'
+      + (a.votes ? ' <span class="badge">♥ ' + a.votes + '</span>' : '')
       + (a.mine ? ' <span class="badge">À moi</span>' : '') + '</span>'
       + '<input type="checkbox" value="' + a.id + '"' + (keep.has(a.id) || picked.has(a.id) ? ' checked' : '') + '></label></li>').join('');
+    $('.pick-count').textContent = list.querySelectorAll('input:checked').length + ' / ' + need + ' sélectionné(s)';
   }
 
   // ── Partie ────────────────────────────────────────────────────────
@@ -245,8 +273,13 @@
         countdown(el, questionShownAt + v.answerSec * 1000);
       }
       if (q.mine && !$('#c-ans').value) $('#c-ans').value = q.mine;
+      if (q.otherAnswered && !q.mine && otherNotifiedKey !== key) {
+        otherNotifiedKey = key;
+        sound('notify');
+      }
       $('.c-compare').innerHTML = '<div class="compare"><div><p class="classified">Salle ' + c.room + ' (toi)</p><p>' + (q.mine ? esc(q.mine) : '<span class="muted">—</span>') + '</p></div>'
-        + '<div><p class="classified">Salle ' + (c.room === 1 ? 2 : 1) + '</p><p>' + (q.other ? esc(q.other) : q.otherAnswered ? '<span class="muted">Reçue, visible après ta saisie</span>' : '<span class="muted">En attente…</span>') + '</p></div></div>';
+        + '<div' + (q.otherAnswered && !q.mine ? ' class="is-ready"' : '') + '><p class="classified">Salle ' + (c.room === 1 ? 2 : 1) + '</p><p>'
+        + (q.other ? esc(q.other) : q.otherAnswered ? '<span class="muted">Reçue, visible après ta saisie</span>' : '<span class="muted">En attente…</span>') + '</p></div></div>';
       $('.c-verdict').querySelectorAll('button').forEach(b => { b.disabled = !(q.mine && q.other); });
     } else {
       $('.c-current').innerHTML = '<p class="muted">Les questions apparaîtront ici quand l’interrogatoire sera ouvert.</p>';
@@ -271,8 +304,18 @@
     container.innerHTML = '<div class="recap"><p class="classified">Classement des duos</p><table class="table"><thead><tr><th>Duo</th><th>P1</th><th>P2</th><th>P3</th><th>Total</th></tr></thead><tbody>'
       + rows.map(d => '<tr><td>' + esc(duoLabel(v, d.id, api)) + '</td>' + d.scores.map(x => '<td class="mono">' + x + '</td>').join('')
         + '<td class="mono"><strong>' + total(d.scores) + '</strong></td></tr>').join('') + '</tbody></table>'
-      + '<p class="classified">Alibis joués</p><ul class="timeline">' + rows.map(d => '<li>Duo ' + d.id + ' : '
-        + d.alibis.map((a, i) => a ? 'P' + (i + 1) + ' « ' + esc(a.title) + ' »' : '').filter(Boolean).join(' · ') + '</li>').join('') + '</ul></div>';
+      + '<p class="classified">Alibis joués</p><ul class="timeline end-alibis">' + rows.map(d => '<li>Duo ' + d.id + ' : '
+        + d.alibis.map((a, i) => a ? 'P' + (i + 1) + ' « ' + esc(a.title) + ' »'
+          + (a.isPublic ? ' <button class="chip" type="button" data-vote-alibi="' + a.id + '" aria-pressed="false">♥</button>' : '') : '').filter(Boolean).join(' · ') + '</li>').join('') + '</ul></div>';
+    container.querySelector('.end-alibis').addEventListener('click', async e => {
+      const b = e.target.closest('[data-vote-alibi]');
+      if (!b) return;
+      const r = await http('POST', '/api/alibis/' + Number(b.dataset.voteAlibi) + '/vote', {});
+      if (r.ok) {
+        b.setAttribute('aria-pressed', r.data.voted ? 'true' : 'false');
+        b.textContent = '♥ ' + r.data.votes;
+      }
+    });
   }
 
   window.Spy.games = window.Spy.games || {};

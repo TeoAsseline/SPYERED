@@ -18,7 +18,9 @@
       u.isAdmin ? '<span class="badge badge--danger">Directeur</span>' : '<span class="badge">Agent</span>',
       u.emailVerified ? '<span class="badge badge--ok">Adresse confirmée</span>' : '<span class="badge badge--new">Adresse à confirmer</span>',
     ].join(' ');
-    $('#unverified').hidden = u.emailVerified;
+    $('#unverified').hidden = u.emailVerified || u.isGuest;
+    $('#guest-convert').hidden = !u.isGuest;
+    if (u.isGuest) $('#cv-name').value = u.displayName;
     $('#p-name').value = u.displayName;
     $('#p-sound').checked = u.sound;
     $('#p-vib').checked = u.vibration;
@@ -94,6 +96,18 @@
       if (r.data.user) render(r.data.user);
       toast(action === 'disable' ? 'Double authentification désactivée.' : 'Nouveaux codes générés.', 'ok');
       loadTwofa();
+    });
+  });
+
+  // ── Conversion invité ────────────────────────────────────────────
+  $('#convert-form').addEventListener('submit', e => {
+    e.preventDefault();
+    busy(e.submitter, async () => {
+      const r = await api('POST', '/api/auth/convert', formData(e.target));
+      if (!r.ok) return showAlert(msg, r.data.error);
+      render(r.data.user);
+      showAlert(msg, 'Compte sauvegardé ! Confirme ton adresse e-mail via le lien envoyé.', 'ok', r.data.devLink);
+      toast('Profil sauvegardé.', 'ok');
     });
   });
 
@@ -255,6 +269,38 @@
       : '<li class="empty">Aucune mission pour l’instant. Ton premier briefing t’attend.</li>';
   }
 
+  // ── Sous-onglets ─────────────────────────────────────────────────
+  function showTab(name) {
+    const valid = ['stats', 'escouade', 'classement', 'compte'].includes(name) ? name : 'stats';
+    $$('#dossier-tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === valid ? 'true' : 'false'));
+    $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== valid; });
+  }
+  $('#dossier-tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]');
+    if (b) showTab(b.dataset.tab);
+  });
+
+  async function loadLeaderboard() {
+    const [lr, sr] = await Promise.all([
+      api('GET', '/api/account/leaderboard'),
+      api('GET', '/api/solo'),
+    ]);
+    if (lr.ok) {
+      const top = lr.data.top || [];
+      $('#compte-league').innerHTML = top.length
+        ? top.map(x => '<li><span class="players__name">' + x.rank + '. ' + esc(x.name) + (x.isMe ? ' <small class="muted">(toi)</small>' : '') + '</span>'
+          + '<span class="mono">' + x.points + ' pts</span></li>').join('')
+        : '<li class="empty">Aucun point marqué cette semaine. Lance une enquête !</li>';
+    }
+    if (sr.ok) {
+      const dt = sr.data.dailyTop;
+      const top = dt && dt.top ? dt.top : [];
+      $('#compte-daily').innerHTML = top.length
+        ? top.map((x, i) => '<li><span class="players__name">' + (i + 1) + '. ' + esc(x.name) + '</span><span class="mono">' + x.score + ' pts</span></li>').join('')
+        : '<li class="empty">Personne n’a encore bouclé la Mission du jour.</li>';
+    }
+  }
+
   // ── Chargement ───────────────────────────────────────────────────
   (async function init() {
     const r = await api('GET', '/api/auth/me');
@@ -264,10 +310,16 @@
     loadStats();
     loadAllies();
     loadHistory();
+    loadLeaderboard();
+    if (params.has('onglet')) showTab(params.get('onglet'));
     if (params.has('bienvenue')) toast('Adresse confirmée. Bienvenue à l’Agence !', 'ok');
     if (params.has('adresse')) toast('Nouvelle adresse confirmée.', 'ok');
-    if (params.has('motdepasse') || !r.data.user.hasPassword) $('#securite').scrollIntoView();
+    if (params.has('motdepasse') || !r.data.user.hasPassword) {
+      showTab('compte');
+      $('#securite').scrollIntoView();
+    }
     if (params.has('admin2fa') || params.has('admin')) {
+      showTab('compte');
       showAlert($('#msg'), 'Espace admin : active d’abord la double authentification ci-dessous.', 'error');
       $('#securite').scrollIntoView();
     }

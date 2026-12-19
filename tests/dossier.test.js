@@ -335,3 +335,57 @@ test('partie annulée au salon : la vue de fin se calcule pour les trois jeux', 
     assert.equal(v.status, 'cancelled', code);
   }
 });
+
+test('rôles uniques au salon, Bouclier (notif), Mot de secours et Oreille indiscrète', () => {
+  setRules({ powers: true, powersPerPlayer: 1, quests: false, knownAtStart: 1, wrongGuessCooldownMin: 0 });
+  const trapPw = db.prepare("SELECT id FROM powers WHERE game_code = 'dossier' AND effect = 'double_trap'").get();
+  const earPw = db.prepare("SELECT id FROM powers WHERE game_code = 'dossier' AND effect = 'eavesdrop'").get();
+  const shieldPw = db.prepare("SELECT id FROM powers WHERE game_code = 'dossier' AND effect = 'shield'").get();
+  db.prepare("UPDATE powers SET unlock = 'start' WHERE id IN (?, ?, ?)").run(trapPw.id, earPw.id, shieldPw.id);
+
+  // 1. Distribution unique : 2 pouvoirs sélectionnés pour 4 joueurs -> exactement 2 joueurs ont un pouvoir
+  const g = game(4);
+  act(g, g.host, 'setup', { powerDistribution: 'unique', powerIds: [trapPw.id, earPw.id] });
+  engine.start(g.host, g.s.code);
+  const holders = pl(g).filter(p => st(g, userOfPid(g, p.id)).view.powers.length > 0);
+  assert.equal(holders.length, 2, 'exactement 2 détenteurs de pouvoirs uniques');
+
+  // 2. Mot de secours : refusé avant identification, puis utilisable après désignation
+  const trapHolder = holders.find(p => p.state.powers[0].effect === 'double_trap');
+  const trapUser = userOfPid(g, trapHolder.id);
+  const earHolder = holders.find(p => p.state.powers[0].effect === 'eavesdrop');
+  const earUser = userOfPid(g, earHolder.id);
+  assert.throws(() => act(g, trapUser, 'power', { powerId: trapPw.id }), /Identifie/);
+
+  // 3. Oreille indiscrète sur un autre joueur qui rate sa désignation
+  const watched = pl(g).find(p => p.id !== earHolder.id);
+  const watchedUser = userOfPid(g, watched.id);
+  const wrongTarget = pl(g).find(p => p.id !== watched.id && p.id !== watched.state.target);
+  act(g, earUser, 'power', { powerId: earPw.id, targetId: watched.id });
+  const beforeEar = notes.length;
+  act(g, watchedUser, 'designate', { playerId: wrongTarget.id });
+  assert.ok(notes.slice(beforeEar).some(n => n.userId === earUser.id && n.title === 'Oreille indiscrète'));
+
+  // 4. Mot de secours après identification + déclaration avec word: 'alt'
+  act(g, trapUser, 'designate', { playerId: trapHolder.state.target });
+  act(g, trapUser, 'power', { powerId: trapPw.id });
+  const altWord = st(g, trapUser).view.altWord;
+  assert.ok(altWord);
+  act(g, trapUser, 'claim', { word: 'alt' });
+  const victimUser = userOfPid(g, trapHolder.state.target);
+  assert.equal(st(g, victimUser).view.claimOnMe.word, altWord);
+
+  // 5. Bouclier : bloque la désignation et notifie le joueur protégé
+  const g2 = game(4);
+  act(g2, g2.host, 'setup', { powerDistribution: 'each', powerIds: [shieldPw.id] });
+  engine.start(g2.host, g2.s.code);
+  const [pA] = pl(g2);
+  const pAUser = userOfPid(g2, pA.id);
+  const pAHunter = hunterOf(g2, pA.id);
+  const pAHunterUser = userOfPid(g2, pAHunter.id);
+  act(g2, pAUser, 'power', { powerId: shieldPw.id });
+  const beforeShield = notes.length;
+  const blocked = act(g2, pAHunterUser, 'designate', { playerId: pA.id });
+  assert.equal(blocked.correct, false);
+  assert.ok(notes.slice(beforeShield).some(n => n.userId === pAUser.id && n.title === 'Bouclier activé !'));
+});

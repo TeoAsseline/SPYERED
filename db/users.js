@@ -16,6 +16,8 @@ const S = {
                            VALUES (?, ?, ?, ?, ?)`),
   createGuest: db.prepare(`INSERT INTO users (username, display_name, email, password_hash, email_verified, is_guest, created_at)
                            VALUES (?, ?, ?, NULL, 0, 1, ?)`),
+  convertGuest: db.prepare(`UPDATE users SET username = ?, display_name = ?, email = ?, password_hash = ?,
+                              email_verified = 0, is_guest = 0, session_version = session_version + 1 WHERE id = ?`),
   touchLogin:  db.prepare('UPDATE users SET last_login_at = ?, last_seen_at = ? WHERE id = ?'),
   touchSeen:   db.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?'),
   rehash:      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?'),
@@ -104,6 +106,16 @@ const S = {
                            ORDER BY gs.ended_at DESC LIMIT 6`),
   addAlly:     db.prepare('INSERT OR IGNORE INTO agent_allies (user_id, ally_id, created_at) VALUES (?, ?, ?)'),
   removeAlly:  db.prepare('DELETE FROM agent_allies WHERE user_id = ? AND ally_id = ?'),
+  weeklyLeague: db.prepare(`SELECT u.id, u.display_name,
+      (COALESCE((SELECT SUM(r.score) FROM solo_runs r WHERE r.user_id = u.id AND r.status = 'won' AND r.ended_at >= ?), 0)
+       + COALESCE((SELECT COUNT(*) * 300 FROM session_players sp JOIN game_sessions gs ON gs.id = sp.session_id
+                   WHERE sp.user_id = u.id AND gs.status = 'finished' AND sp.final_rank = 1 AND gs.ended_at >= ?), 0)) AS points
+    FROM users u
+    WHERE u.disabled_at IS NULL AND u.is_guest = 0
+    GROUP BY u.id
+    HAVING points > 0
+    ORDER BY points DESC, u.id ASC
+    LIMIT 10`),
 };
 
 const byId = id => S.byId.get(id);

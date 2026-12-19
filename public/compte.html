@@ -17,32 +17,38 @@
     <button class="btn btn--ghost btn--sm" type="button" id="logout">Déconnexion</button>
   </header>
 
-  <main class="app-main app-main--wide app-main--split app-main--halves">
-      <div class="alert span-all" id="msg" hidden role="alert"></div>
+  <main class="app-main">
+      <div class="alert" id="msg" hidden role="alert"></div>
 
       <!-- Adresse non confirmée -->
-      <div class="alert span-all" id="unverified" hidden>
+      <div class="alert" id="unverified" hidden>
         Ton adresse e-mail n'est pas encore confirmée : tu peux rejoindre une partie, mais pas en créer.
         <button class="linkbtn" type="button" id="resend">Renvoyer le lien</button>
       </div>
 
-      <div class="col-main">
-      <!-- Dossier de l'agent -->
-      <section class="dossier">
-        <div class="dossier__head">
-          <span class="classified classified--red">Dossier d'agent</span>
-          <span class="dossier__ref" id="ref">Réf. —</span>
-        </div>
-        <dl>
-          <dt>Nom de code</dt><dd id="d-name">—</dd>
-          <dt>Pseudo</dt><dd id="d-user">—</dd>
-          <dt>Contact</dt><dd id="d-email">—</dd>
-          <dt>Statut</dt><dd id="d-status">—</dd>
-        </dl>
+      <!-- Conversion compte invité -->
+      <section class="dossier quest-zone" id="guest-convert" hidden>
+        <div class="dossier__head"><span class="classified classified--red">Sauvegarder mon profil</span><span class="badge badge--new">Invité</span></div>
+        <p class="muted">Tu joues en invité : enregistre un pseudo, un e-mail et un mot de passe pour garder tes stats et pouvoir créer des parties.</p>
+        <form class="form" id="convert-form" novalidate>
+          <div class="field"><label for="cv-name">Prénom affiché en jeu</label><input class="input" id="cv-name" name="displayName" required minlength="2" maxlength="24"></div>
+          <div class="field"><label for="cv-user">Pseudo</label><input class="input" id="cv-user" name="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_.\-]{3,20}"></div>
+          <div class="field"><label for="cv-email">E-mail</label><input class="input" id="cv-email" name="email" type="email" required maxlength="254"></div>
+          <div class="field"><label for="cv-pw">Mot de passe (12 car. min.)</label><input class="input" id="cv-pw" name="password" type="password" required minlength="12" maxlength="128"></div>
+          <button class="btn btn--primary" type="submit">Créer mon compte permanent</button>
+        </form>
       </section>
 
+      <div class="tabs tabs--4" role="tablist" id="dossier-tabs">
+        <button class="tab" type="button" role="tab" data-tab="stats" aria-selected="true">Stats &amp; Badges</button>
+        <button class="tab" type="button" role="tab" data-tab="escouade" aria-selected="false">Escouade</button>
+        <button class="tab" type="button" role="tab" data-tab="classement" aria-selected="false">Classement</button>
+        <button class="tab" type="button" role="tab" data-tab="compte" aria-selected="false">Compte</button>
+      </div>
+
+      <div data-panel="stats">
       <!-- Statistiques & Badges -->
-      <section class="dossier section">
+      <section class="dossier">
         <div class="dossier__head">
           <span class="classified classified--red">États de service</span>
           <span class="dossier__ref" id="win-rate">—</span>
@@ -55,6 +61,59 @@
         </div>
         <p class="classified">Badges débloqués</p>
         <ul class="badges-grid" id="badges-grid"></ul>
+      </section>
+
+      <!-- Historique -->
+      <section class="dossier section">
+        <h2>Missions accomplies</h2>
+        <ul class="history" id="history"></ul>
+      </section>
+      </div>
+
+      <div data-panel="escouade" hidden>
+      <!-- Escouade -->
+      <section class="dossier">
+        <div class="dossier__head">
+          <span class="classified classified--red">Mon escouade</span>
+          <span class="badge" id="allies-count">0</span>
+        </div>
+        <div class="alert" id="ally-msg" hidden role="alert"></div>
+        <form class="input-row" id="ally-form" novalidate>
+          <input class="input" id="ally-username" name="username" placeholder="Pseudo d'un agent" maxlength="32" autocomplete="off" required aria-label="Pseudo de l'agent à ajouter">
+          <button class="btn btn--primary" type="submit">Ajouter</button>
+        </form>
+        <ul class="allies-list" id="allies-list"></ul>
+        <div id="allies-suggest-wrap" hidden>
+          <p class="classified">Coéquipiers récents</p>
+          <div class="chips" id="allies-suggest"></div>
+        </div>
+      </section>
+      </div>
+
+      <div data-panel="classement" hidden>
+      <section class="dossier">
+        <div class="dossier__head"><span class="classified classified--red">Ligue de la semaine</span></div>
+        <ol class="players" id="compte-league"><li class="empty">Chargement…</li></ol>
+      </section>
+      <section class="dossier section">
+        <div class="dossier__head"><span class="classified classified--red">Mission du jour · Solo</span></div>
+        <ol class="players" id="compte-daily"><li class="empty">Chargement…</li></ol>
+      </section>
+      </div>
+
+      <div data-panel="compte" hidden>
+      <!-- Dossier de l'agent -->
+      <section class="dossier">
+        <div class="dossier__head">
+          <span class="classified classified--red">Dossier d'agent</span>
+          <span class="dossier__ref" id="ref">Réf. —</span>
+        </div>
+        <dl>
+          <dt>Nom de code</dt><dd id="d-name">—</dd>
+          <dt>Pseudo</dt><dd id="d-user">—</dd>
+          <dt>Contact</dt><dd id="d-email">—</dd>
+          <dt>Statut</dt><dd id="d-status">—</dd>
+        </dl>
       </section>
 
       <!-- Préférences -->
@@ -72,33 +131,6 @@
             <button class="btn btn--primary" type="submit">Enregistrer</button>
           </div>
         </form>
-      </section>
-
-      <!-- Historique -->
-      <section class="dossier section">
-        <h2>Missions accomplies</h2>
-        <ul class="history" id="history"></ul>
-      </section>
-
-      </div>
-
-      <div class="col-side">
-      <!-- Escouade -->
-      <section class="dossier section">
-        <div class="dossier__head">
-          <span class="classified classified--red">Mon escouade</span>
-          <span class="badge" id="allies-count">0</span>
-        </div>
-        <div class="alert" id="ally-msg" hidden role="alert"></div>
-        <form class="input-row" id="ally-form" novalidate>
-          <input class="input" id="ally-username" name="username" placeholder="Pseudo d'un agent" maxlength="32" autocomplete="off" required aria-label="Pseudo de l'agent à ajouter">
-          <button class="btn btn--primary" type="submit">Ajouter</button>
-        </form>
-        <ul class="allies-list" id="allies-list"></ul>
-        <div id="allies-suggest-wrap" hidden>
-          <p class="classified">Coéquipiers récents</p>
-          <div class="chips" id="allies-suggest"></div>
-        </div>
       </section>
 
       <!-- Sécurité -->

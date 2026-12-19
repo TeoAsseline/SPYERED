@@ -99,6 +99,17 @@ function giveIntel(ctx, to, { subject, about = 'target', trait, value, fake = fa
   ctx.engine.notify(to.user_id, ctx.session.id, { kind: 'hint', fake,
     title: title || (about === 'target' ? 'Indice sur ta cible' : about === 'hunter' ? 'Indice sur ton chasseur' : 'Quelqu’un t’a visé à tort'),
     body: lead + ' · ' + TRAIT_LABELS[trait] + ' : ' + value, data: url(ctx) });
+  if (src !== 'start' && !fake && ctx.state.eavesdrops && ctx.state.eavesdrops[to.id] && ctx.state.eavesdrops[to.id].length) {
+    const spies = ctx.state.eavesdrops[to.id];
+    delete ctx.state.eavesdrops[to.id];
+    for (const sid of spies) {
+      const spy = byId(ctx, sid);
+      if (spy && spy.status === 'alive') {
+        ctx.engine.notify(spy.user_id, ctx.session.id, { kind: 'info', title: 'Oreille indiscrète',
+          body: to.display_name + ' vient de recevoir : ' + lead + ' · ' + TRAIT_LABELS[trait] + ' : ' + value, data: url(ctx) });
+      }
+    }
+  }
   return entry;
 }
 
@@ -134,6 +145,7 @@ function newDossier(ctx, p, targetId) {
   p.state.target = targetId;
   p.state.stage = 'searching';
   p.state.word = null;
+  p.state.altWord = null;
   savePlayer(ctx, p);
   const n = Math.min(4, Math.max(0, Number(rules(ctx).knownAtStart) || 0));
   const char = ctx.state.chars[targetId];
@@ -146,18 +158,28 @@ function newDossier(ctx, p, targetId) {
   savePlayer(ctx, p);
 }
 
-function drawPowers(ctx, now) {
+function allowedPowers(ctx) {
+  const all = Q.powers.all();
+  if (!Array.isArray(ctx.state.powerIds)) return all;
+  const set = new Set(ctx.state.powerIds.map(Number));
+  return all.filter(p => set.has(p.id));
+}
+
+function makePowerObj(p, now) {
+  return { id: p.id, slug: p.slug, name: p.name, description: p.description, kind: p.kind, effect: p.effect,
+    params: parse(p.params_json), cooldown: p.cooldown_sec, unlocked: p.unlock !== 'quest',
+    readyAt: p.unlock === 'cooldown' ? now + p.cooldown_sec * 1000 : now };
+}
+
+function drawPowers(ctx, now, pool = allowedPowers(ctx)) {
   const r = rules(ctx);
   if (!r.powers) return [];
-  const all = Q.powers.all();
   const out = [];
-  let left = all.slice();
+  let left = pool.slice();
   for (let i = 0; i < Math.min(3, Number(r.powersPerPlayer) || 0) && left.length; i++) {
     const p = weighted(left);
     left = left.filter(x => x.id !== p.id);
-    out.push({ id: p.id, slug: p.slug, name: p.name, description: p.description, kind: p.kind, effect: p.effect,
-      params: parse(p.params_json), cooldown: p.cooldown_sec, unlocked: p.unlock !== 'quest',
-      readyAt: p.unlock === 'cooldown' ? now + p.cooldown_sec * 1000 : now });
+    out.push(makePowerObj(p, now));
   }
   return out;
 }
@@ -309,7 +331,7 @@ function questView(ctx, me, now) {
 }
 
 // ── Pouvoirs ──────────────────────────────────────────────────────
-const NEEDS_TARGET = ['fake_hint', 'force_reveal'];
+const NEEDS_TARGET = ['fake_hint', 'force_reveal', 'eavesdrop'];
 
 function usePower(ctx, me, power, target, now) {
   const p = power.params || {};
@@ -340,9 +362,19 @@ function usePower(ctx, me, power, target, now) {
       return 'Indice sur ton chasseur reçu.';
     }
     case 'shield':
-      me.state.shieldUntil = now + Math.min(60, Math.max(1, Number(p.durationMin) || 10)) * 60_000;
+      me.state.shieldUntil = now + Math.min(60, Math.max(1, Number(p.durationMin) || 5)) * 60_000;
       savePlayer(ctx, me);
       return 'Bouclier actif.';
+    case 'double_trap':
+      if (me.state.stage !== 'identified') throw new EngineError('Identifie d’abord ta cible pour obtenir un mot de secours.', 409);
+      if (me.state.altWord) throw new EngineError('Tu as déjà un mot de secours pour cette cible.', 409);
+      me.state.altWord = drawWord(ctx.state);
+      savePlayer(ctx, me);
+      return 'Mot de secours ajouté : « ' + me.state.altWord + ' ».';
+    case 'eavesdrop':
+      ctx.state.eavesdrops = ctx.state.eavesdrops || {};
+      ctx.state.eavesdrops[target.id] = [...new Set([...(ctx.state.eavesdrops[target.id] || []), me.id])];
+      return 'Écoute posée sur ' + target.display_name + '.';
     default:
       throw new EngineError('Ce pouvoir n’a pas d’effet actif.', 409);
   }
@@ -382,15 +414,27 @@ module.exports = {
     const pack = choosePack(ctx, list.length);
     const pool = packs.characters(pack.id).map(c => ({ code_name: c.code_name, ...Object.fromEntries(TRAITS.map(t => [t, c[t]])) }));
     const chars = shuffle(pool);
-    const state = { packId: pack.id, packTitle: pack.title, packTheme: pack.theme, chars: {}, pool, claims: [], fakes: [], seq: 0, usedWords: [],
+    const state = { packId: pack.id, packTitle: pack.title, packTheme: pack.theme, chars: {}, pool, claims: [], fakes: [], eavesdrops: {}, seq: 0, usedWords: [],
+      powerDistribution: ctx.state.powerDistribution || 'each', powerIds: ctx.state.powerIds || null,
       nextHintAt: now + r.hintEveryMin * 60_000, nextQuestAt: r.quests ? now + r.questEveryMin * 60_000 : null };
     list.forEach((p, i) => { state.chars[p.id] = chars[i]; });
     ctx.state = state;
     packs.setSessionPack(session.id, pack.id);
 
     const loop = shuffle(list);
+    const allowed = allowedPowers(ctx);
+    const uniqueAssign = new Map();
+    if (r.powers && state.powerDistribution === 'unique' && allowed.length) {
+      const holders = shuffle(loop);
+      shuffle(allowed).slice(0, holders.length).forEach((pw, idx) => {
+        uniqueAssign.set(holders[idx].id, [makePowerObj(pw, now)]);
+      });
+    }
     loop.forEach((p, i) => {
-      p.state = { intel: [], kills: 0, powers: drawPowers(ctx, now), wrongUntil: 0 };
+      const powers = state.powerDistribution === 'unique'
+        ? (uniqueAssign.get(p.id) || [])
+        : drawPowers(ctx, now, allowed);
+      p.state = { intel: [], kills: 0, powers, wrongUntil: 0 };
       newDossier(ctx, p, loop[(i + 1) % loop.length].id);
       engine.notify(p.user_id, session.id, { kind: 'target', title: 'Ton dossier est prêt',
         body: 'Ta fiche, ton pouvoir et les premiers critères de ta cible t’attendent. Ouvre-les à l’abri des regards.', data: url(ctx) });
@@ -401,10 +445,14 @@ module.exports = {
   lobbyView(ctx, me) {
     const r = rules(ctx);
     const isHost = me.user_id === ctx.session.host_user_id;
-    const base = { durationMin: r.durationMin, knownAtStart: r.knownAtStart, powers: !!r.powers, quests: !!r.quests, aiPacks: !!r.aiPacks };
+    const base = { durationMin: r.durationMin, knownAtStart: r.knownAtStart, powers: !!r.powers, quests: !!r.quests, aiPacks: !!r.aiPacks,
+      powerDistribution: ctx.state.powerDistribution || 'each', powerIds: ctx.state.powerIds || null };
     const picked = ctx.state.packId ? packs.get(ctx.state.packId) : null;
     const view = { ...base, host: isHost, pack: picked ? { id: picked.id, title: picked.title, theme: picked.theme, count: packs.count(picked.id) } : null };
-    if (isHost) view.library = lobbyPacks(ctx);
+    if (isHost) {
+      view.library = lobbyPacks(ctx);
+      view.allPowers = Q.powers.all().map(p => ({ id: p.id, name: p.name, description: p.description }));
+    }
     return view;
   },
 
@@ -446,6 +494,7 @@ module.exports = {
 
     return { ...base, alive: true, ...mine,
       dossier, stage: me.state.stage, word: me.state.stage === 'identified' ? me.state.word : null,
+      altWord: me.state.stage === 'identified' ? (me.state.altWord || null) : null,
       wrongUntil: me.state.wrongUntil > now ? me.state.wrongUntil : 0,
       shieldUntil: me.state.shieldUntil > now ? me.state.shieldUntil : 0,
       suspects: alive(ctx).filter(p => p.id !== me.id).map(p => p.id),
@@ -477,6 +526,14 @@ module.exports = {
           if (!Number.isInteger(m) || m < 30 || m > 480) throw new EngineError('Durée : entre 30 et 480 minutes.');
           ctx.engine.saveConfig(ctx.session.id, { ...ctx.config, durationMin: m });
         }
+        if (data.powerDistribution !== undefined) {
+          ctx.state.powerDistribution = data.powerDistribution === 'unique' ? 'unique' : 'each';
+          ctx.engine.saveState(ctx.session.id, ctx.state);
+        }
+        if (data.powerIds !== undefined) {
+          ctx.state.powerIds = Array.isArray(data.powerIds) ? data.powerIds.map(Number).filter(Number.isInteger) : null;
+          ctx.engine.saveState(ctx.session.id, ctx.state);
+        }
       },
     },
 
@@ -505,6 +562,21 @@ module.exports = {
       me.state.wrongUntil = now + (Number(rules(ctx).wrongGuessCooldownMin) || 0) * 60_000;
       savePlayer(ctx, me);
       engine.log(session.id, 'wrong_guess', me.id, suspect.id);
+      if (shielded) {
+        engine.notify(suspect.user_id, session.id, { kind: 'info', title: 'Bouclier activé !',
+          body: 'Ton Bouclier vient de bloquer une tentative de désignation.', data: url(ctx) });
+      }
+      if (ctx.state.eavesdrops && ctx.state.eavesdrops[me.id] && ctx.state.eavesdrops[me.id].length) {
+        const spies = ctx.state.eavesdrops[me.id];
+        delete ctx.state.eavesdrops[me.id];
+        for (const sid of spies) {
+          const spy = byId(ctx, sid);
+          if (spy && spy.status === 'alive') {
+            engine.notify(spy.user_id, session.id, { kind: 'info', title: 'Oreille indiscrète',
+              body: me.display_name + ' vient de rater une désignation !', data: url(ctx) });
+          }
+        }
+      }
       const hunter = hunterOf(ctx, me.id);
       if (hunter) revealTrue(ctx, hunter, me.id, 1, { src: 'error', title: 'Ta cible s’est trompée de cible' });
       const counter = !shielded && passive(suspect, 'counter_intel');
@@ -514,14 +586,15 @@ module.exports = {
     },
 
     /** Le chasseur affirme que sa cible a prononcé le mot piège. */
-    claim(ctx, me) {
+    claim(ctx, me, data) {
       requireAlive(me);
       if (me.state.stage !== 'identified') throw new EngineError('Identifie d’abord ta cible.', 409);
       const victim = byId(ctx, me.state.target);
       if (!victim || victim.status !== 'alive') throw new EngineError('Ta cible n’est plus en jeu.', 409);
       const state = ctx.state;
       if ((state.claims || []).some(c => c.killer === me.id)) throw new EngineError('Ta déclaration attend déjà la réponse de ta cible.', 409);
-      const claim = { id: ++state.seq, killer: me.id, victim: victim.id, word: me.state.word, at: Date.now(), status: 'pending' };
+      const usedWord = data && data.word === 'alt' && me.state.altWord ? me.state.altWord : me.state.word;
+      const claim = { id: ++state.seq, killer: me.id, victim: victim.id, word: usedWord, at: Date.now(), status: 'pending' };
       state.claims = [...(state.claims || []), claim];
       ctx.engine.saveState(ctx.session.id, state);
       ctx.engine.log(ctx.session.id, 'claim', me.id, victim.id);

@@ -7,6 +7,8 @@
 (function () {
   const { $, esc, api, showAlert, toast, busy } = window.Spy;
   let editing = null;       // id en cours d'édition, ou null pour un nouvel alibi
+  let communityList = [];
+  let communityTab = 'full';
 
   const SOURCE = { user: 'Écrit par toi', ai: 'Généré par Spy', system: 'Agence' };
 
@@ -21,20 +23,39 @@
       + '<button class="btn" type="button" data-edit="' + a.id + '">Modifier</button></li>').join('')
       : '<li class="empty">Aucun alibi pour l’instant.</li>';
     if (pub.ok) {
-      const clist = pub.data.alibis || [];
-      $('#community').innerHTML = clist.length ? clist.map(a => '<li><div><strong>' + esc(a.title) + '</strong> <small class="muted">' + esc(a.theme) + '</small><br>'
-        + '<span class="badge' + (a.kind === 'blind' ? '' : ' badge--danger') + '">' + (a.kind === 'blind' ? 'Pitch' : 'Alibi') + '</span> '
-        + '<small class="muted">par ' + esc(a.author) + '</small></div>'
-        + '<button class="chip" type="button" data-vote="' + a.id + '" aria-pressed="' + (a.voted ? 'true' : 'false') + '">♥ ' + a.votes + '</button></li>').join('')
-        : '<li class="empty">Aucun alibi public pour l’instant.</li>';
+      communityList = pub.data.alibis || [];
+      renderCommunity();
     }
   }
+
+  function renderCommunity() {
+    const fullCount = communityList.filter(a => a.kind !== 'blind').length;
+    const blindCount = communityList.filter(a => a.kind === 'blind').length;
+    $('#count-full').textContent = fullCount;
+    $('#count-blind').textContent = blindCount;
+    const filtered = communityList.filter(a => (communityTab === 'blind' ? a.kind === 'blind' : a.kind !== 'blind'));
+    $('#community').innerHTML = filtered.length ? filtered.map(a => '<li><div><strong>' + esc(a.title) + '</strong> <small class="muted">' + esc(a.theme) + '</small><br>'
+      + '<small class="muted">par ' + esc(a.author) + '</small></div>'
+      + '<button class="chip" type="button" data-vote="' + a.id + '" aria-pressed="' + (a.voted ? 'true' : 'false') + '">♥ ' + a.votes + '</button></li>').join('')
+      : '<li class="empty">' + (communityTab === 'blind' ? 'Aucun pitch public pour l’instant.' : 'Aucun alibi public pour l’instant.') + '</li>';
+  }
+
+  $('#community-tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-ckind]');
+    if (!b) return;
+    communityTab = b.dataset.ckind;
+    $('#community-tabs').querySelectorAll('[data-ckind]').forEach(t => t.setAttribute('aria-selected', t === b ? 'true' : 'false'));
+    renderCommunity();
+  });
 
   $('#community').addEventListener('click', async e => {
     const b = e.target.closest('[data-vote]');
     if (!b) return;
-    const r = await busy(b, () => api('POST', '/api/alibis/' + Number(b.dataset.vote) + '/vote', {}));
+    const id = Number(b.dataset.vote);
+    const r = await busy(b, () => api('POST', '/api/alibis/' + id + '/vote', {}));
     if (r.ok) {
+      const item = communityList.find(a => a.id === id);
+      if (item) { item.voted = r.data.voted; item.votes = r.data.votes; }
       b.setAttribute('aria-pressed', r.data.voted ? 'true' : 'false');
       b.textContent = '♥ ' + r.data.votes;
     }

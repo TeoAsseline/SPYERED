@@ -201,7 +201,18 @@
     loadGames();
     loadMine();
     loadInbox();
+    loadLeague();
     renderPush();
     typewrite($('#spy-text'), greeting(user.displayName) + welcome + TIPS[Math.floor(Math.random() * TIPS.length)]);
   })();
+
+  async function loadLeague() {
+    const r = await api('GET', '/api/account/leaderboard');
+    if (!r.ok) return;
+    const top = r.data.top || [];
+    $('#league-list').innerHTML = top.length
+      ? top.map(x => '<li><span class="players__name">' + x.rank + '. ' + esc(x.name) + (x.isMe ? ' <small class="muted">(toi)</small>' : '') + '</span>'
+        + '<span class="mono">' + x.points + ' pts</span></li>').join('')
+      : '<li class="empty">Aucun point marqué cette semaine. Lance une enquête !</li>';
+  }
 })();

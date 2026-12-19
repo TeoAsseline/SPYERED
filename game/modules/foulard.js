@@ -113,11 +113,15 @@ function removeFromLoop(ctx, victim, { killer = null, how = 'kill', now = Date.n
   state.claims = (state.claims || []).filter(c => c.victim !== victim.id && c.killer !== victim.id);
 
   const isBlitz = !!(killer && killer.state.blitzUntil && now <= killer.state.blitzUntil);
+  const isBounty = !!(killer && (victim.state.kills || 0) >= 2);
   engine.log(session.id, how === 'kill' ? 'kill' : how, killer ? killer.id : null, victim.id,
-    { mode: killer ? killer.state.mode : null, word: killer ? killer.state.word : null, blitz: isBlitz });
+    { mode: killer ? killer.state.mode : null, word: killer ? killer.state.word : null, blitz: isBlitz, bounty: isBounty });
 
   if (hunter && hunter.id !== victim.id && hunter.status === 'alive') {
     const mission = newMission(config, state);
+    const myKills = killer
+      ? [...(hunter.state.myKills || []), { victimId: victim.id, mode: hunter.state.mode, at: now, blitz: isBlitz, bounty: isBounty }].slice(-20)
+      : (hunter.state.myKills || []);
     hunter.state = {
       ...hunter.state,
       target: inheritedTarget,
@@ -125,11 +129,14 @@ function removeFromLoop(ctx, victim, { killer = null, how = 'kill', now = Date.n
       kills: (hunter.state.kills || 0) + (killer ? 1 : 0),
       blitz: (hunter.state.blitz || 0) + (isBlitz ? 1 : 0),
       blitzUntil: now + BLITZ_MS,
+      myKills,
     };
     engine.savePlayerState(hunter.id, hunter.state);
     if (inheritedTarget !== hunter.id) {
-      engine.notify(hunter.user_id, session.id, { kind: 'target', title: isBlitz ? 'Élimination éclair !' : killer ? 'Élimination confirmée' : 'Nouvelle cible',
-        body: 'Une nouvelle cible t’est assignée. Ouvre ton dossier, discrètement.', data: { url: '/partie/' + session.code } });
+      engine.notify(hunter.user_id, session.id, { kind: 'target',
+        title: isBounty ? 'Prime encaissée !' : isBlitz ? 'Élimination éclair !' : killer ? 'Élimination confirmée' : 'Nouvelle cible',
+        body: (isBounty ? 'Tu as neutralisé un agent très recherché. ' : '') + 'Une nouvelle cible t’est assignée.',
+        data: { url: '/partie/' + session.code } });
     }
   }
 
@@ -235,7 +242,8 @@ module.exports = {
     const mine = (state.claims || []).find(c => c.killer === me.id) || null;
     const onMe = (state.claims || []).find(c => c.victim === me.id && c.status === 'pending') || null;
     return { ...base, role: 'agent', alive: true, target: me.state.target, mode: me.state.mode, word: me.state.word,
-      kills: me.state.kills || 0, blitz: me.state.blitz || 0, blitzUntil: me.state.blitzUntil || null, hints, lastEvent,
+      kills: me.state.kills || 0, blitz: me.state.blitz || 0, blitzUntil: me.state.blitzUntil || null,
+      myKills: me.state.myKills || [], hints, lastEvent,
       myClaim: mine && { id: mine.id, status: mine.status, at: mine.at },
       claimOnMe: onMe && { id: onMe.id, killer: onMe.killer, mode: onMe.mode, at: onMe.at } };
   },

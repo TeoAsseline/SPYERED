@@ -272,7 +272,7 @@ module.exports = {
     const { state, config, session } = ctx;
     if (!state.duos) return { recap: null };                       // annulée avant le lancement
     const myDuo = (state.duos || []).find(d => d.p1 === me.id || d.p2 === me.id) || null;
-    const title = id => { const a = id && library.get(id); return a ? { title: a.title, theme: a.theme } : null; };
+    const title = id => { const a = id && library.get(id); return a ? { id: a.id, title: a.title, theme: a.theme, isPublic: a.visibility === 'public' } : null; };
     const base = {
       phase: state.phase, maxPhase: maxPhase(config), step: state.step, slot: state.slot, isHost: isHost(ctx, me),
       duos: state.duos, scores: state.scores, myDuo: myDuo && myDuo.id, myPerson: myDuo ? (myDuo.p1 === me.id ? 1 : 2) : null,

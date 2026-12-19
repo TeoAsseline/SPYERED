@@ -30,7 +30,11 @@
 
     <section class="dossier" id="community-view">
       <div class="dossier__head"><span class="classified classified--red">Bibliothèque communautaire</span></div>
-      <p class="muted">Alibis publics partagés par les agents. Vote pour les meilleurs scénarios (aucun spoil).</p>
+      <p class="muted">Scénarios publics partagés par les agents. Vote pour les meilleurs (aucun spoil).</p>
+      <div class="tabs" role="tablist" id="community-tabs">
+        <button class="tab" type="button" role="tab" data-ckind="full" aria-selected="true">Alibis (<span id="count-full">0</span>)</button>
+        <button class="tab" type="button" role="tab" data-ckind="blind" aria-selected="false">Pitchs (<span id="count-blind">0</span>)</button>
+      </div>
       <ul class="alibi-list" id="community"><li class="empty">Aucun alibi public pour l'instant.</li></ul>
     </section>
 

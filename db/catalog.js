@@ -88,6 +88,12 @@ const EFFECTS = [
   { code: 'shield', label: 'Bouclier', kinds: ['active'],
     description: 'Pendant un temps, une désignation correcte contre toi est refusée (le chasseur subit l’attente).',
     params: [{ key: 'durationMin', label: 'Durée', type: 'int', default: 10, min: 1, max: 60, unit: 'min' }] },
+  { code: 'double_trap', label: 'Mot de secours', kinds: ['active'],
+    description: 'Donne un second mot piège alternatif lorsque ta cible est identifiée.',
+    params: [] },
+  { code: 'eavesdrop', label: 'Oreille indiscrète', kinds: ['active'],
+    description: 'Intercepte la prochaine info ou erreur de désignation d’un agent choisi.',
+    params: [] },
 ];
 
 // ── Quêtes flash ─────────────────────────────────────────────────
@@ -126,6 +132,14 @@ const DEFAULT_POWERS = [
     description: 'Force un joueur à révéler l’un de ses traits secrets à son chasseur.', params: { chooser: 'target' } },
   { slug: 'contre-espionnage', name: 'Contre-Espionnage', kind: 'passive', effect: 'counter_intel', cooldown: 0, unlock: 'start',
     description: 'Si quelqu’un se trompe en te visant, tu reçois un indice sur lui.', params: { hints: 1 } },
+  { slug: 'bouclier', name: 'Le Bouclier', kind: 'active', effect: 'shield', cooldown: 2700, unlock: 'quest',
+    description: 'Pendant 5 min, bloque même une désignation correcte contre toi et te prévient.', params: { durationMin: 5 } },
+  { slug: 'indice-supp', name: 'Indice supplémentaire', kind: 'active', effect: 'extra_hint', cooldown: 1800, unlock: 'start',
+    description: 'Révèle immédiatement un vrai critère de ta cible.', params: { hints: 1 } },
+  { slug: 'mot-secours', name: 'Mot de secours', kind: 'active', effect: 'double_trap', cooldown: 3600, unlock: 'start',
+    description: 'Une fois ta cible identifiée, te donne un 2e mot piège alternatif.', params: {} },
+  { slug: 'oreille-discrete', name: 'Oreille indiscrète', kind: 'active', effect: 'eavesdrop', cooldown: 2400, unlock: 'start',
+    description: 'Espionne un agent : tu reçois une copie de sa prochaine info ou erreur.', params: {} },
 ];
 
 const DEFAULT_QUESTS = [
@@ -133,7 +147,7 @@ const DEFAULT_QUESTS = [
     description: 'Prends une photo de ton verre en moins de 5 minutes.', params: { instruction: 'Ton verre, en entier, sur la photo.' } },
   { slug: 'morpion-spy', title: 'Morpion contre Spy', kind: 'tictactoe', duration: 180, validation: 'auto', reward: 'unlock_power',
     description: 'Bats Spy au morpion.', params: { difficulty: 'normal' } },
-  { slug: 'decryptage', title: 'Décryptage express', kind: 'decrypt', duration: 240, validation: 'auto', reward: 'hint',
+  { slug: 'decryptage', title: 'Décryptage express', kind: 'decrypt', duration: 240, validation: 'auto', reward: 'hint', enabled: 0,
     description: 'Casse le code à 4 chiffres avant la fin du chrono.', params: { length: 4, attempts: 8 } },
   { slug: 'trinquer', title: 'Trinquer en douce', kind: 'free', duration: 300, validation: 'vote', reward: 'cooldown_reset',
     description: 'Trinque avec trois agents différents sans qu’ils sachent pourquoi.', params: { instruction: 'Un autre joueur confirme.' } },
@@ -221,15 +235,15 @@ function seedCatalog(db) {
     (game_code, slug, name, description, kind, effect, params_json, cooldown_sec, unlock, created_at, updated_at)
     VALUES ('dossier', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const quest = db.prepare(`INSERT OR IGNORE INTO quests
-    (game_code, slug, title, description, kind, duration_sec, validation, reward, params_json, created_at, updated_at)
-    VALUES ('dossier', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    (game_code, slug, title, description, kind, duration_sec, validation, reward, params_json, enabled, created_at, updated_at)
+    VALUES ('dossier', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const word = db.prepare(`INSERT OR IGNORE INTO trap_words (word, theme, difficulty, source, created_at)
     VALUES (?, 'soirée', ?, 'system', ?)`);
   const prompt = db.prepare(`INSERT OR IGNORE INTO ai_prompts (purpose, system_prompt, temperature, updated_at) VALUES (?, ?, ?, ?)`);
   const config = db.prepare(`UPDATE game_types SET config_json = ? WHERE code = ? AND config_json = '{}'`);
   db.transaction(() => {
     for (const p of DEFAULT_POWERS) power.run(p.slug, p.name, p.description, p.kind, p.effect, JSON.stringify(p.params), p.cooldown, p.unlock, now, now);
-    for (const q of DEFAULT_QUESTS) quest.run(q.slug, q.title, q.description, q.kind, q.duration, q.validation, q.reward, JSON.stringify(q.params), now, now);
+    for (const q of DEFAULT_QUESTS) quest.run(q.slug, q.title, q.description, q.kind, q.duration, q.validation, q.reward, JSON.stringify(q.params), q.enabled ?? 1, now, now);
     for (const [w, d] of DEFAULT_TRAP_WORDS) word.run(w, d, now);
     for (const [purpose, text] of Object.entries(DEFAULT_PROMPTS)) prompt.run(purpose, text, purpose === 'hint' ? 0.7 : 0.9, now);
     for (const game of Object.keys(RULES)) config.run(JSON.stringify(defaultsOf(game)), game);

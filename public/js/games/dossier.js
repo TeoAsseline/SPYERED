@@ -26,6 +26,8 @@
   let lastQuestId = null;
   let lastClaimId = null;
   let clock = null;
+  let packFilter = 'all';
+  let seenIntelCount = null;
 
   function shell(container, key, html, setup) {
     if (container.dataset.shell !== key) {
@@ -75,12 +77,45 @@
         <div class="field"><label for="d-duration">Durée de l’opération</label><select class="select" id="d-duration"></select></div>
         <p class="classified">Pack de personnages</p>
         <p class="muted pack-need"></p>
+        <div class="chips pack-filters" role="group" aria-label="Filtrer les packs">
+          <button class="chip" type="button" data-pfilter="all" aria-pressed="true">Tous</button>
+          <button class="chip" type="button" data-pfilter="new" aria-pressed="false">Nouveaux</button>
+          <button class="chip" type="button" data-pfilter="mine" aria-pressed="false">À moi</button>
+        </div>
         <ul class="pick-list pack-pick"></ul>
         <div class="row ai-row"><input class="input" maxlength="60" placeholder="Thème pour Spy (facultatif)" aria-label="Thème du pack">
-          <button class="btn gen-pack" type="button">Générer un pack</button></div></div>`,
+          <button class="btn gen-pack" type="button">Générer un pack</button></div>
+        <div class="powers-cfg" hidden>
+          <div class="field"><label for="d-pdist">Distribution des pouvoirs</label>
+            <select class="select" id="d-pdist">
+              <option value="each">Un pouvoir pour chaque joueur</option>
+              <option value="unique">Rôles uniques (1 joueur tiré par pouvoir coché)</option>
+            </select>
+          </div>
+          <p class="classified">Pouvoirs actifs</p>
+          <ul class="pick-list power-pick"></ul>
+        </div></div>`,
     c => {
+      c.querySelector('.pack-filters').addEventListener('click', e => {
+        const b = e.target.closest('[data-pfilter]');
+        if (!b) return;
+        packFilter = b.dataset.pfilter;
+        c.querySelectorAll('.pack-filters [data-pfilter]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        c.querySelectorAll('.pack-pick li[data-played]').forEach(li => {
+          const isNew = li.dataset.played === '0';
+          const isMine = li.dataset.mine === '1';
+          li.hidden = !(packFilter === 'all' || (packFilter === 'new' ? isNew : isMine));
+        });
+      });
       c.querySelector('#d-duration').addEventListener('change', async e => {
         if (await api.action('setup', { durationMin: Number(e.target.value) })) sound('click');
+      });
+      c.querySelector('#d-pdist').addEventListener('change', async e => {
+        if (await api.action('setup', { powerDistribution: e.target.value })) sound('click');
+      });
+      c.querySelector('.power-pick').addEventListener('change', async () => {
+        const ids = [...c.querySelectorAll('.power-pick input:checked')].map(i => Number(i.value));
+        if (await api.action('setup', { powerIds: ids })) sound('click');
       });
       c.querySelector('.pack-pick').addEventListener('change', async e => {
         if (e.target.name !== 'pack') return;
@@ -114,10 +149,22 @@
     const current = v.pack ? v.pack.id : '';
     $('.pack-pick').innerHTML = '<li><label class="switch"><span><strong>Au hasard</strong> <small class="muted">un pack assez grand, jamais joué si possible</small></span>'
       + '<input type="radio" name="pack" value=""' + (current === '' ? ' checked' : '') + '></label></li>'
-      + v.library.map(p => '<li><label class="switch"><span><strong>' + esc(p.title) + '</strong> <small class="muted">' + esc(p.theme) + ' · ' + p.count + ' fiches</small>'
+      + v.library.map(p => '<li data-played="' + (p.played ? '1' : '0') + '" data-mine="' + (p.mine ? '1' : '0') + '"'
+        + (packFilter === 'all' || (packFilter === 'new' ? !p.played : p.mine) ? '' : ' hidden') + '>'
+        + '<label class="switch"><span><strong>' + esc(p.title) + '</strong> <small class="muted">' + esc(p.theme) + ' · ' + p.count + ' fiches</small>'
         + ' <span class="badge' + (p.played ? '' : ' badge--ok') + '">' + (p.played ? 'Déjà joué' : 'Nouveau') + '</span>'
         + (p.mine ? ' <span class="badge">À moi</span>' : '') + '</span>'
         + '<input type="radio" name="pack" value="' + p.id + '"' + (current === p.id ? ' checked' : '') + '></label></li>').join('');
+    const pcfg = $('.powers-cfg');
+    pcfg.hidden = !v.powers;
+    if (v.powers && v.allPowers) {
+      const pdist = $('#d-pdist');
+      if (document.activeElement !== pdist) pdist.value = v.powerDistribution || 'each';
+      const activeSet = v.powerIds ? new Set(v.powerIds) : null;
+      $('.power-pick').innerHTML = v.allPowers.map(p => '<li><label class="switch"><span><strong>' + esc(p.name) + '</strong>'
+        + ' <small class="muted">' + esc(p.description) + '</small></span>'
+        + '<input type="checkbox" value="' + p.id + '"' + (!activeSet || activeSet.has(p.id) ? ' checked' : '') + '></label></li>').join('');
+    }
   }
 
   /** Avant le lancement : compléter le pack choisi s'il manque des fiches. */
@@ -156,11 +203,23 @@
       <p class="classified">Renseignements reçus</p>
       <ol class="timeline intel"></ol>
       <div class="field"><label for="d-notes">Mes notes <small class="muted notes-state"></small></label>
+        <div class="chips note-names" aria-label="Insérer un prénom"></div>
         <textarea class="input" id="d-notes" rows="8" maxlength="5000" placeholder="Qui porte quoi, qui a dit quoi…"></textarea></div>
     </section>`;
 
   function setup(c, api) {
     c.addEventListener('click', async e => {
+      const ins = e.target.closest('[data-insert-name]');
+      if (ins) {
+        const ta = c.querySelector('#d-notes');
+        const word = ins.dataset.insertName + ' ';
+        const pos = ta.selectionStart ?? ta.value.length;
+        ta.value = ta.value.slice(0, pos) + word + ta.value.slice(ta.selectionEnd ?? pos);
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = pos + word.length;
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
       const t = e.target.closest('[data-tab]');
       if (t) { tab = t.dataset.tab; sound('click'); render(c, window.Spy.lastDossier, api); return; }
       if (e.target.closest('.seal-toggle, .mission__veil')) { sealed = !sealed; render(c, window.Spy.lastDossier, api); return; }
@@ -175,9 +234,9 @@
         if (!r) return;
         if (r.correct) { sound('reveal'); vibrate([80, 40, 80]); window.Spy.toast('Cible identifiée ! Fais-lui dire le mot piège.', 'ok'); }
         else { sound('denied'); vibrate(200); window.Spy.toast('Ce n’est pas ta cible.', 'error'); }
-      } else if (act === 'claim') {
+      } else if (act === 'claim' || act === 'claim-alt') {
         if (!await api.confirm('Ta cible a dit le mot ?', 'Elle devra confirmer dans l’app.', 'Elle l’a dit')) return;
-        if (await api.action('claim', {}, b)) sound('success');
+        if (await api.action('claim', act === 'claim-alt' ? { word: 'alt' } : {}, b)) sound('success');
       } else if (act === 'withdraw') {
         await api.action('withdraw', {}, b);
       } else if (act === 'confirm' || act === 'contest') {
@@ -255,7 +314,11 @@
     if (!v.alive) return renderOut(container, s, api);
     const $ = shell(container, 'd-game', SHELL, c => setup(c, api));
 
-    // Onglets.
+    // Onglets + pastille nouveaux renseignements dans le Carnet.
+    if (seenIntelCount === null || tab === 'notes') seenIntelCount = v.intel.length;
+    const newIntel = Math.max(0, v.intel.length - seenIntelCount);
+    const notesTab = container.querySelector('[data-tab="notes"]');
+    if (notesTab) notesTab.innerHTML = newIntel ? 'Carnet <span class="badge badge--new">+' + newIntel + '</span>' : 'Carnet';
     container.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     container.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== tab; });
 
@@ -288,6 +351,10 @@
 
     // Carnet.
     $('.intel').innerHTML = intelHtml(v);
+    $('.note-names').innerHTML = v.suspects.map(id => {
+      const n = api.name(id);
+      return '<button class="chip" type="button" data-insert-name="' + esc(n) + '">' + esc(n) + '</button>';
+    }).join('');
     const notes = $('#d-notes');
     if (document.activeElement !== notes && !notesDirty) notes.value = v.notes;
   }
@@ -298,8 +365,11 @@
         ? '<p class="muted">Déclaration envoyée à ' + time(v.myClaim.at) + ' : ta cible doit confirmer'
           + (v.autoConfirmMin ? ' (sinon validée d’office après ' + v.autoConfirmMin + ' min)' : '') + '.</p>'
           + '<button class="btn" type="button" data-act="withdraw">Retirer ma déclaration</button>'
-        : '<button class="btn btn--primary" type="button" data-act="claim">Elle a dit le mot</button>';
-      return '<div class="mission__body"><p class="classified">Mot piège à lui faire prononcer</p><p class="mission__word">« ' + esc(v.word) + ' »</p></div>' + claim;
+        : '<div class="row"><button class="btn btn--primary" type="button" data-act="claim">Elle a dit le mot</button>'
+          + (v.altWord ? '<button class="btn" type="button" data-act="claim-alt">Elle a dit le mot de secours</button>' : '') + '</div>';
+      return '<div class="mission__body"><p class="classified">Mot piège à lui faire prononcer</p><p class="mission__word">« ' + esc(v.word) + ' »</p>'
+        + (v.altWord ? '<p class="classified">Mot de secours</p><p class="mission__word">« ' + esc(v.altWord) + ' »</p>' : '')
+        + '</div>' + claim;
     }
     const cooldown = v.wrongUntil ? '<p class="muted">Erreur de cible : attends ' + countdown(v.wrongUntil) + ' avant de désigner à nouveau.</p>' : '';
     return '<p class="muted">Qui, parmi les agents, correspond à ce dossier ? Discute, observe, recoupe.</p>' + cooldown
@@ -394,12 +464,19 @@
     const v = s.view;
     if (!v || !v.recap) { container.innerHTML = ''; return; }
     const r = v.recap;
+    const kills = r.eliminations.filter(e => e.type !== 'left' && e.killer);
+    const chain = kills.length
+      ? '<p class="classified">Chaîne des éliminations</p><div class="chips">'
+        + kills.map(e => '<span class="chip">' + esc(api.name(e.killer)) + ' → ' + esc(api.name(e.victim)) + '</span>').join('')
+        + '</div>'
+      : '';
     container.innerHTML = '<div class="recap">'
       + (r.reason === 'time' ? '<p class="muted">Temps écoulé : les survivants sont classés par éliminations.</p>' : '')
       + '<p class="classified">Qui était qui</p><ul class="recap-chars">'
       + r.characters.map(c => '<li><strong>' + esc(api.name(c.id)) + '</strong> · ' + esc(c.char ? c.char.code_name : '?')
         + ' <span class="badge' + (c.status === 'alive' ? ' badge--ok' : '') + '">' + (c.status === 'alive' ? 'Survivant' : 'Éliminé') + '</span>'
         + (c.char ? '<br><small class="muted">' + v.traits.map(t => esc(c.char[t.key])).join(' · ') + '</small>' : '') + '</li>').join('') + '</ul>'
+      + chain
       + (r.eliminations.length ? '<p class="classified">Éliminations</p><ol class="timeline">' + r.eliminations.map(e => '<li><time>' + time(e.at) + '</time>'
         + (e.type === 'left' ? esc(api.name(e.victim)) + ' a quitté l’opération' : esc(api.name(e.killer)) + ' a démasqué ' + esc(api.name(e.victim))) + '</li>').join('') + '</ol>' : '')
       + (r.fakes.length ? '<p class="classified">Faux indices du Brouilleur</p><ul class="timeline">' + r.fakes.map(f => '<li><time>' + time(f.at) + '</time>'
